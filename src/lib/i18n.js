@@ -64,6 +64,7 @@ const STRINGS = {
       ocean: 'Océan',
       ember: 'Braise',
       violet: 'Violet',
+      park: 'Fitness Park',
     },
     dashboard: {
       title: 'Dashboard',
@@ -362,6 +363,7 @@ const STRINGS = {
       ocean: 'Ocean',
       ember: 'Ember',
       violet: 'Violet',
+      park: 'Fitness Park',
     },
     dashboard: {
       title: 'Dashboard',

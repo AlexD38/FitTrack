@@ -2,25 +2,21 @@ import { useMemo, useState } from 'react'
 import { PageHeader } from '../components/PageHeader'
 import { SettingsButton } from '../components/SettingsMenu'
 import { BodyMuscleMap } from '../components/BodyMuscleMap'
-import { ExerciseThumb } from '../components/ExerciseThumb'
 import { ExerciseMedia } from '../components/ExerciseMedia'
 import { EmptyState } from '../components/EmptyState'
-import { equipmentLabel, exerciseLabel, groupedLibrary } from '../lib/exercises'
+import {
+  ExerciseLibraryFilters,
+  ExerciseLibraryList,
+  filterLibraryGroups,
+  getLibraryGroups,
+  libraryGroupLabel,
+} from '../components/ExerciseLibraryList'
 import { getFreeExerciseMedia } from '../lib/freeExerciseDb'
-import { MUSCLE_GROUPS, getMuscleColor } from '../lib/muscles'
+import { getMuscleColor } from '../lib/muscles'
 import { muscleLabel } from '../lib/i18n'
 import { useLocale } from '../contexts/LocaleContext'
 
-const LIBRARY_GROUPS = groupedLibrary()
-
-function groupLabel(group, locale) {
-  return locale === 'en' ? group.baseEn : group.baseFr
-}
-
-function equipmentList(group, locale) {
-  const labels = group.variants.map((v) => v.equipment).filter(Boolean).map((e) => equipmentLabel(e, locale))
-  return labels.map((l) => l.charAt(0).toUpperCase() + l.slice(1)).join(' · ')
-}
+const LIBRARY_GROUPS = getLibraryGroups()
 
 export function LibraryPage({ onOpenSettings }) {
   const { locale, t } = useLocale()
@@ -28,18 +24,10 @@ export function LibraryPage({ onOpenSettings }) {
   const [selectedId, setSelectedId] = useState(null)
   const [query, setQuery] = useState('')
 
-  const exercises = useMemo(() => {
-    const collator = new Intl.Collator(locale === 'en' ? 'en' : 'fr', { sensitivity: 'base' })
-    const q = query.trim().toLowerCase()
-    return LIBRARY_GROUPS.filter((g) => {
-      if (muscleFilter && g.muscle !== muscleFilter) return false
-      if (!q) return true
-      return (
-        groupLabel(g, locale).toLowerCase().includes(q) ||
-        g.variants.some((v) => exerciseLabel(v, locale).toLowerCase().includes(q))
-      )
-    }).sort((a, b) => collator.compare(groupLabel(a, locale), groupLabel(b, locale)))
-  }, [locale, muscleFilter, query])
+  const exercises = useMemo(
+    () => filterLibraryGroups(LIBRARY_GROUPS, { locale, muscleFilter, query }),
+    [locale, muscleFilter, query],
+  )
 
   const selected = selectedId ? LIBRARY_GROUPS.find((g) => g.baseId === selectedId) : null
   const activeMuscles = selected
@@ -60,7 +48,7 @@ export function LibraryPage({ onOpenSettings }) {
       <section className="ft-section ft-glass ft-glass--pad ft-library__map">
         <p className="ft-library__map-hint">
           {selected
-            ? `${groupLabel(selected, locale)} → ${muscleLabel(locale, selected.muscle)}`
+            ? `${libraryGroupLabel(selected, locale)} → ${muscleLabel(locale, selected.muscle)}`
             : muscleFilter
               ? t('library.filterHint')
               : t('library.pickHint')}
@@ -90,63 +78,20 @@ export function LibraryPage({ onOpenSettings }) {
         />
       </div>
 
-      <div className="ft-library__filters" role="tablist" aria-label={t('journal.muscles')}>
-        <button
-          type="button"
-          className={`ft-chip${muscleFilter == null ? ' ft-chip--active' : ''}`}
-          onClick={() => {
-            setMuscleFilter(null)
-            setSelectedId(null)
-          }}
-        >
-          {t('common.all')}
-        </button>
-        {MUSCLE_GROUPS.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            className={`ft-chip${muscleFilter === m.id ? ' ft-chip--active' : ''}`}
-            onClick={() => {
-              setMuscleFilter(m.id)
-              setSelectedId(null)
-            }}
-            style={
-              muscleFilter === m.id ? { borderColor: m.color, color: m.color } : undefined
-            }
-          >
-            {muscleLabel(locale, m.id)}
-          </button>
-        ))}
-      </div>
+      <ExerciseLibraryFilters
+        muscleFilter={muscleFilter}
+        onChange={(id) => {
+          setMuscleFilter(id)
+          setSelectedId(null)
+        }}
+      />
 
-      <ul className="ft-library__list">
-        {exercises.map((ex) => {
-          const name = groupLabel(ex, locale)
-          const active = selectedId === ex.baseId
-          const equipment = equipmentList(ex, locale)
-          return (
-            <li key={ex.baseId}>
-              <button
-                type="button"
-                className={`ft-library__item${active ? ' ft-library__item--active' : ''}`}
-                onClick={() => selectExercise(ex)}
-              >
-                <ExerciseThumb muscle={ex.muscle} size="md" exerciseRef={ex.baseId} />
-                <span className="ft-library__item-text">
-                  <span className="ft-library__item-name">{name}</span>
-                  <span
-                    className="ft-library__item-muscle"
-                    style={{ color: getMuscleColor(ex.muscle) }}
-                  >
-                    {muscleLabel(locale, ex.muscle)}
-                  </span>
-                  {equipment && <span className="ft-library__item-equip">{equipment}</span>}
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
+      <ExerciseLibraryList
+        groups={exercises}
+        selectedBaseId={selectedId}
+        onSelectGroup={selectExercise}
+        emptyMessage={false}
+      />
 
       {exercises.length === 0 && <EmptyState message={t('library.empty')} />}
     </>

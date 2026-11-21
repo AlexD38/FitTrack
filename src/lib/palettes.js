@@ -1,4 +1,4 @@
-export const PALETTE_IDS = ['pulse', 'ocean', 'ember', 'violet']
+export const PALETTE_IDS = ['pulse', 'ocean', 'ember', 'violet', 'park']
 
 export const DEFAULT_PALETTE = 'pulse'
 
@@ -22,6 +22,11 @@ export const PALETTES = [
     id: 'violet',
     swatch: ['#a855f7', '#ec4899'],
     swatchDark: ['#c084fc', '#f472b6'],
+  },
+  {
+    id: 'park',
+    swatch: ['#111111', '#ffe600'],
+    swatchDark: ['#1a1a1a', '#ffe600'],
   },
 ]
 
