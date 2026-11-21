@@ -2662,6 +2662,96 @@
   color: var(--color-ink-muted);
 }
 
+.ft-best-weight {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  pointer-events: auto;
+}
+
+.ft-best-weight__backdrop {
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: rgb(0 0 0 / 55%);
+  animation: ft-best-weight-fade 0.2s ease;
+}
+
+.ft-best-weight__card {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 18rem);
+  padding: 1.35rem 1.25rem 1.25rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-solid, #fff);
+  text-align: center;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 35%);
+  animation: ft-best-weight-pop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ft-best-weight__eyebrow {
+  margin: 0 0 0.35rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.ft-best-weight__name {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+
+.ft-best-weight__value {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  color: var(--color-accent);
+}
+
+.ft-best-weight__date {
+  margin: 0.55rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-ink-muted);
+}
+
+@keyframes ft-best-weight-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ft-best-weight-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(0.4rem);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ft-best-weight__backdrop,
+  .ft-best-weight__card {
+    animation: none;
+  }
+}
+
 .ft-rest-bar {
   position: relative;
   display: flex;
@@ -3387,6 +3477,31 @@
 }
 
 .ft-ex-block__bw:active {
+  transform: scale(0.95);
+}
+
+.ft-ex-block__best {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: -0.25rem 0 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-accent-soft) 55%, transparent);
+  color: var(--color-accent);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ft-ex-block__best svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: currentColor;
+}
+
+.ft-ex-block__best:active {
   transform: scale(0.95);
 }
 

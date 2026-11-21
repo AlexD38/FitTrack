@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocale } from '../contexts/LocaleContext'
 import { useFitness } from '../contexts/FitnessContext'
 import { FaIcon } from './FaIcon'
@@ -6,8 +6,8 @@ import { ExercisePicker } from './ExercisePicker'
 import { RpeFlames } from './RpeGauge'
 import { NumberStepper } from './NumberStepper'
 import { emptySet } from '../lib/sets'
-import { withLastPerformance } from '../lib/lastPerformance'
-import { findLibraryExercise, isBodyweightExercise } from '../lib/exercises'
+import { bestWeightRecord, withLastPerformance } from '../lib/lastPerformance'
+import { exerciseKey, findLibraryExercise, isBodyweightExercise } from '../lib/exercises'
 import { uiIcons } from '../lib/icons'
 
 const WEIGHT_STEP = 2.5
@@ -63,6 +63,7 @@ export function ExerciseBlock({
   onMoveDown,
   trackDone = false,
   onSetDone,
+  onShowBestWeight,
 }) {
   const { t } = useLocale()
   const { sessions } = useFitness()
@@ -73,6 +74,30 @@ export function ExerciseBlock({
   const displayName = exercise.name?.trim() || t('journal.exerciseName')
   const emptyName = !exercise.name?.trim()
   const bodyweight = isBodyweightExercise(exercise)
+  const firstWeight = Number(sets[0]?.weight) || 0
+  const hasBestWeight = useMemo(
+    () => !emptyName && Boolean(bestWeightRecord(sessions, exercise.name)),
+    [emptyName, sessions, exercise.name],
+  )
+  const canShowBest = Boolean(onShowBestWeight) && (hasBestWeight || firstWeight > 0)
+  const firstSetPending = trackDone && !sets[0]?.done
+  const promptedKeyRef = useRef(null)
+
+  // Live: when the first set of this exercise is ready to fill, flash the max-weight modal once.
+  useEffect(() => {
+    if (collapsed || !onShowBestWeight || emptyName || !firstSetPending) {
+      if (collapsed) promptedKeyRef.current = null
+      return undefined
+    }
+    const key = exerciseKey(exercise.name)
+    if (!key || promptedKeyRef.current === key) return undefined
+    const weight = Number(sets[0]?.weight) || 0
+    // Defer one frame so the live sheet is painted; only lock the key if it actually showed.
+    const id = window.setTimeout(() => {
+      if (onShowBestWeight(exercise.name, weight)) promptedKeyRef.current = key
+    }, 50)
+    return () => window.clearTimeout(id)
+  }, [collapsed, onShowBestWeight, emptyName, firstSetPending, exercise.name, sets[0]?.weight])
 
   const toggleBodyweight = () => onChange({ ...exercise, bodyweight: !bodyweight })
 
@@ -175,6 +200,17 @@ export function ExerciseBlock({
         >
           {t('journal.bodyweight')}
         </button>
+        {canShowBest && (
+          <button
+            type="button"
+            className="ft-ex-block__best"
+            onClick={() => onShowBestWeight(exercise.name, firstWeight)}
+            aria-label={t('live.bestWeightShow')}
+            title={t('live.bestWeightShow')}
+          >
+            <FaIcon icon={uiIcons.weightHanging} />
+          </button>
+        )}
         {hasMenu && (
           <button
             type="button"
@@ -334,6 +370,7 @@ export function ExerciseListEditor({
   onStartRest,
   trackDone = false,
   onSetDone,
+  onShowBestWeight,
 }) {
   const { t } = useLocale()
   const list = exercises?.length ? exercises : [createEmptyExercise()]
@@ -389,6 +426,7 @@ export function ExerciseListEditor({
             onMoveDown={list.length > 1 && i < list.length - 1 ? () => moveAt(i, 1) : undefined}
             trackDone={trackDone}
             onSetDone={handleSetDone}
+            onShowBestWeight={onShowBestWeight}
           />
         ))}
       </div>

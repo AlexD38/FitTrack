@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { format, parseISO } from 'date-fns'
+import { fr, enUS } from 'date-fns/locale'
 import { useFitness } from '../contexts/FitnessContext'
 import { useLocale } from '../contexts/LocaleContext'
 import { ExerciseListEditor, createEmptyExercise } from './ExerciseEditor'
 import { RestBar, RestTimerModal, formatRestTime, useRestTimer } from './RestTimer'
 import { FaIcon } from './FaIcon'
-import { musclesFromExerciseNames } from '../lib/exercises'
+import { isBodyweightExercise, musclesFromExerciseNames } from '../lib/exercises'
+import { bestWeightRecord } from '../lib/lastPerformance'
 import { normalizeSetsForSave } from '../lib/sets'
 import { SESSION_STATUS } from '../lib/sessionStatus'
 import { durationBetween, formatDuration } from '../lib/duration'
@@ -71,11 +75,22 @@ function toPersistPayload(workout, { requireSets }) {
   }
 }
 
+function formatHintWeight(weight, exerciseName, exercises, t) {
+  const match = (exercises ?? []).find((ex) => ex.name?.trim() === exerciseName)
+  const bodyweight = isBodyweightExercise(match ?? { name: exerciseName })
+  const w = Number(weight) || 0
+  if (!bodyweight) return `${w} ${t('common.kg')}`
+  return w > 0 ? `${t('journal.bodyweight')} +${w} ${t('common.kg')}` : t('journal.bodyweight')
+}
+
+const BEST_WEIGHT_MS = 3000
+
 export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
-  const { updateSession, deleteSession, settings } = useFitness()
-  const { t } = useLocale()
+  const { updateSession, deleteSession, settings, sessions } = useFitness()
+  const { t, locale } = useLocale()
   const [workout, setWorkout] = useState(null)
   const [elapsed, setElapsed] = useState(0)
+  const [bestModal, setBestModal] = useState(null)
   const [showRpeHint, setShowRpeHint] = useState(() => {
     try {
       return localStorage.getItem(RPE_HINT_KEY) !== '1'
@@ -86,8 +101,53 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
   const workoutRef = useRef(null)
   const sessionIdRef = useRef(sessionId)
   const finishingRef = useRef(false)
+  const bestModalTimerRef = useRef(null)
   const restSeconds = settings.defaultRestSeconds ?? 90
   const timer = useRestTimer(restSeconds)
+
+  const showBestWeight = useCallback(
+    (name, fallbackWeight = 0) => {
+      if (bestModalTimerRef.current) {
+        clearTimeout(bestModalTimerRef.current)
+        bestModalTimerRef.current = null
+      }
+      if (!name?.trim()) {
+        setBestModal(null)
+        return false
+      }
+      const record = bestWeightRecord(sessions, name, { excludeSessionId: sessionId })
+      const weight = record?.weight || Number(fallbackWeight) || 0
+      if (weight <= 0) {
+        setBestModal(null)
+        return false
+      }
+      setBestModal({
+        name: record?.name || name.trim(),
+        weight,
+        date: record?.date || '',
+      })
+      bestModalTimerRef.current = setTimeout(() => {
+        setBestModal(null)
+        bestModalTimerRef.current = null
+      }, BEST_WEIGHT_MS)
+      return true
+    },
+    [sessions, sessionId],
+  )
+
+  const dismissBestModal = useCallback(() => {
+    if (bestModalTimerRef.current) {
+      clearTimeout(bestModalTimerRef.current)
+      bestModalTimerRef.current = null
+    }
+    setBestModal(null)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (bestModalTimerRef.current) clearTimeout(bestModalTimerRef.current)
+    }
+  }, [])
 
   useEffect(() => {
     sessionIdRef.current = sessionId
@@ -283,6 +343,7 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
           focusMode
           trackDone
           onSetDone={startRest}
+          onShowBestWeight={showBestWeight}
         />
       </div>
 
@@ -313,6 +374,43 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
         timeRef={timer.timeRef}
         ringRef={timer.ringRef}
       />
+
+      {bestModal &&
+        createPortal(
+          <div className="ft-best-weight" role="presentation">
+            <button
+              type="button"
+              className="ft-best-weight__backdrop"
+              aria-label={t('common.close')}
+              onClick={dismissBestModal}
+            />
+            <div
+              className="ft-best-weight__card"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="ft-best-weight-title"
+            >
+              <p className="ft-best-weight__eyebrow">{t('live.bestWeightTitle')}</p>
+              <h2 id="ft-best-weight-title" className="ft-best-weight__name">
+                {bestModal.name}
+              </h2>
+              <p className="ft-best-weight__value">
+                {formatHintWeight(bestModal.weight, bestModal.name, workout.exercises, t)}
+              </p>
+              {bestModal.date && (
+                <p className="ft-best-weight__date">
+                  {t('live.bestWeightDate').replace(
+                    '{date}',
+                    format(parseISO(bestModal.date), 'd MMM', {
+                      locale: locale === 'fr' ? fr : enUS,
+                    }),
+                  )}
+                </p>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

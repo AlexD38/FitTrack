@@ -161,8 +161,8 @@ export function FitnessProvider({ children }) {
       return active.id
     }
 
-    // New sessions show one set per exercise (more are added as copies), prefilled from last time;
-    // a planned or reopened session keeps its sets and values.
+    // New sessions show one set per exercise (more are added as copies), prefilled with
+    // heaviest historical weight + last session's reps; planned/reopened keep their values.
     const exercises = existingId
       ? rawPayload.exercises
       : (rawPayload.exercises ?? []).map((ex) => ({ ...ex, sets: (ex.sets ?? []).slice(0, 1) }))

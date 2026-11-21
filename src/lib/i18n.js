@@ -172,6 +172,10 @@ const STRINGS = {
       skip: 'Passer',
       restExpand: 'Afficher le repos en plein écran',
       restMinimize: 'Réduire',
+      bestWeightTitle: 'Poids max',
+      bestWeightHint: 'Sur {name} le {date} tu avais mis : {weight}',
+      bestWeightDate: 'le {date}',
+      bestWeightShow: 'Voir le poids max',
     },
     templates: {
       title: 'Programmes',
@@ -458,6 +462,10 @@ const STRINGS = {
       skip: 'Skip',
       restExpand: 'Show rest full screen',
       restMinimize: 'Minimize',
+      bestWeightTitle: 'Max weight',
+      bestWeightHint: 'On {name} on {date} you logged: {weight}',
+      bestWeightDate: 'on {date}',
+      bestWeightShow: 'Show max weight',
     },
     templates: {
       title: 'Programs',

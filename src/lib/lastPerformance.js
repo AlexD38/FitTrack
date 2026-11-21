@@ -32,6 +32,40 @@ export function lastExerciseSets(sessions, name) {
   return lastExercise(sessions, name)?.sets ?? null
 }
 
+/**
+ * Heaviest logged weight for `name` across sessions, with the date it was hit.
+ * Skips `excludeSessionId` (the live session) so prefilled sets don't count as history.
+ * Ties keep the most recent session.
+ */
+export function bestWeightRecord(sessions, name, { excludeSessionId } = {}) {
+  if (!name?.trim()) return null
+  const key = exerciseKey(name)
+  let best = null
+  for (const session of sessions ?? []) {
+    if (excludeSessionId && session.id === excludeSessionId) continue
+    for (const ex of session.exercises ?? []) {
+      if (exerciseKey(ex.name) !== key) continue
+      for (const set of ex.sets ?? []) {
+        const weight = Number(set.weight) || 0
+        if (weight <= 0) continue
+        const date = session.date ?? ''
+        if (
+          !best ||
+          weight > best.weight ||
+          (weight === best.weight && date.localeCompare(best.date) > 0)
+        ) {
+          best = { weight, date, name: ex.name?.trim() || name.trim() }
+        }
+      }
+    }
+  }
+  return best
+}
+
+function maxWeightForExercise(sessions, name) {
+  return bestWeightRecord(sessions, name)?.weight ?? 0
+}
+
 /** Same set index from last time; extra sets reuse the last set's value. */
 function valueAt(prevSets, idx, field) {
   const s = prevSets[Math.min(idx, prevSets.length - 1)]
@@ -39,7 +73,9 @@ function valueAt(prevSets, idx, field) {
 }
 
 /**
- * Prefill each set's weight and reps from the last session with the same exercise.
+ * Prefill sets from history for the same exercise:
+ * - weight → heaviest load ever logged
+ * - reps → same set index from the most recent session
  * `onlyEmpty` keeps values the user already set (e.g. a planned session).
  */
 export function withLastPerformance(exercises, sessions, { onlyEmpty = false } = {}) {
@@ -47,6 +83,7 @@ export function withLastPerformance(exercises, sessions, { onlyEmpty = false } =
     const prevExercise = lastExercise(sessions, ex.name)
     if (!prevExercise) return ex
     const prev = prevExercise.sets
+    const maxWeight = maxWeightForExercise(sessions, ex.name)
     const bodyweight =
       typeof ex.bodyweight === 'boolean' ? ex.bodyweight : prevExercise.bodyweight
     return {
@@ -57,7 +94,7 @@ export function withLastPerformance(exercises, sessions, { onlyEmpty = false } =
         let next = s
         for (const field of FIELDS) {
           if (onlyEmpty && Number(s[field]) > 0) continue
-          const value = valueAt(prev, i, field)
+          const value = field === 'weight' ? maxWeight : valueAt(prev, i, field)
           if (value > 0) next = { ...next, [field]: value }
         }
         return next
