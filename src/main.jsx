@@ -9,18 +9,31 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 )
 
-if ('serviceWorker' in navigator) {
+/** Kill leftover PWA workers/caches that freeze Chrome on an old build while Vite is running. */
+async function clearDevServiceWorkers() {
+  if (!('serviceWorker' in navigator)) return
+
   if (import.meta.env.PROD) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/sw.js').catch(() => {
         /* ignore registration errors (e.g. private mode) */
       })
     })
-  } else {
-    // A worker left over from a build would serve stale files and hide Vite's live updates.
-    navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister()))
-    if ('caches' in window) {
-      caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)))
-    }
+    return
+  }
+
+  const hadController = Boolean(navigator.serviceWorker.controller)
+  const regs = await navigator.serviceWorker.getRegistrations()
+  await Promise.all(regs.map((r) => r.unregister()))
+  if ('caches' in window) {
+    const keys = await caches.keys()
+    await Promise.all(keys.map((k) => caches.delete(k)))
+  }
+  // One reload after unregister so the page is no longer controlled by the stale worker.
+  if (hadController && !sessionStorage.getItem('ft-sw-cleared')) {
+    sessionStorage.setItem('ft-sw-cleared', '1')
+    window.location.reload()
   }
 }
+
+clearDevServiceWorkers()

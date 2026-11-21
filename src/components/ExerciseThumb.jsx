@@ -1,9 +1,62 @@
+import { useEffect, useMemo, useState } from 'react'
 import { getMuscleColor } from '../lib/muscles'
+import { getFreeExerciseMedia } from '../lib/freeExerciseDb'
 
-/** Stylized muscle thumbnail — color + glyph per muscle group (no photo assets). */
-export function ExerciseThumb({ muscle, size = 'md', className = '' }) {
+const FLIP_MS = 1400
+
+/** free-exercise-db photo flip when available, else muscle glyph. */
+export function ExerciseThumb({ muscle, size = 'md', className = '', exerciseRef }) {
   const color = getMuscleColor(muscle)
   const glyph = GLYPHS[muscle] ?? GLYPHS.default
+  const media = getFreeExerciseMedia(exerciseRef)
+  const [failedUrls, setFailedUrls] = useState(() => new Set())
+  const [imgIndex, setImgIndex] = useState(0)
+
+  useEffect(() => {
+    setImgIndex(0)
+    setFailedUrls(new Set())
+  }, [exerciseRef])
+
+  const images = useMemo(
+    () => (media?.images ?? []).filter((src) => !failedUrls.has(src)),
+    [media, failedUrls],
+  )
+
+  useEffect(() => {
+    if (images.length < 2) return undefined
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+    const id = window.setInterval(() => {
+      setImgIndex((i) => (i + 1) % images.length)
+    }, FLIP_MS)
+    return () => window.clearInterval(id)
+  }, [images.length, exerciseRef])
+
+  useEffect(() => {
+    if (images.length === 0) return
+    if (imgIndex >= images.length) setImgIndex(0)
+  }, [images.length, imgIndex])
+
+  if (images.length > 0) {
+    return (
+      <span
+        className={`ft-ex-thumb ft-ex-thumb--photo ft-ex-thumb--${size}${className ? ` ${className}` : ''}`}
+        style={{ '--ft-thumb': color }}
+        aria-hidden="true"
+      >
+        {images.map((src, i) => (
+          <img
+            key={src}
+            className={`ft-ex-thumb__photo${i === imgIndex ? ' ft-ex-thumb__photo--on' : ''}`}
+            src={src}
+            alt=""
+            loading={i === 0 ? 'eager' : 'lazy'}
+            decoding="async"
+            onError={() => setFailedUrls((prev) => new Set(prev).add(src))}
+          />
+        ))}
+      </span>
+    )
+  }
 
   return (
     <span
@@ -71,7 +124,14 @@ const GLYPHS = {
   ),
   cardio: (
     <g fill="currentColor">
-      <path d="M8 24 h8 l3-10 5 20 4-12 3 6 h9" stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M8 24 h8 l3-10 5 20 4-12 3 6 h9"
+        stroke="currentColor"
+        strokeWidth="3"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </g>
   ),
   default: (

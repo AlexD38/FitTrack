@@ -11,16 +11,18 @@
   --space-8: 2rem;
   --space-10: 2.5rem;
 
-  --radius-sm: 0.5rem;
-  --radius-md: 0.875rem;
-  --radius-lg: 1.25rem;
-  --radius-xl: 1.75rem;
-  --radius-full: 9999px;
+  /* Single corner radius used across the app (cards, nav, chips, inputs). */
+  --radius: 1rem;
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --radius-full: var(--radius);
 
   --app-max: 26.875rem;
   --page-gutter: var(--space-4);
   --touch: 2.75rem;
-  --nav-height: 4.5rem;
+  --nav-height: 4.25rem;
 
   --color-on-accent: #0a0a12;
 

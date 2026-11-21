@@ -6,8 +6,7 @@ import { EmptyState } from '../components/EmptyState'
 import { BottomSheet } from '../components/BottomSheet'
 import { LiveWorkout } from '../components/LiveWorkout'
 import { TemplatePicker } from '../components/TemplatePicker'
-import { ExerciseListEditor } from '../components/ExerciseEditor'
-import { BodyMuscleMap } from '../components/BodyMuscleMap'
+import { SessionDetailModal } from '../components/SessionDetailModal'
 import { FaIcon } from '../components/FaIcon'
 import { staggerListItems } from '../lib/pageTransition'
 import { useFitness } from '../contexts/FitnessContext'
@@ -24,8 +23,6 @@ import {
   todayIsoDate,
 } from '../lib/sessionStatus'
 import { emptySet } from '../lib/sets'
-import { musclesFromExerciseNames } from '../lib/exercises'
-import { formatDuration } from '../lib/duration'
 import { uiIcons } from '../lib/icons'
 
 const FILTERS = ['all', SESSION_STATUS.ACTIVE, SESSION_STATUS.UPCOMING, SESSION_STATUS.PAST]
@@ -145,11 +142,11 @@ export function JournalPage({ onOpenSettings, intent }) {
 
   const handlePrimaryAction = (session) => {
     const status = normalizeSessionStatus(session.status)
+    closeSheet()
     if (status === SESSION_STATUS.ACTIVE) {
       openLiveById(session.id)
       return
     }
-    closeSheet()
     if (isReopenableToday(session)) {
       // Finished earlier today: continue the same session instead of creating a copy.
       startOrResumeLive(reopenPayload(session), { existingId: session.id, replaceActive: true })
@@ -310,89 +307,21 @@ export function JournalPage({ onOpenSettings, intent }) {
         />
       </BottomSheet>
 
-      <BottomSheet
+      <SessionDetailModal
         open={Boolean(detailSession)}
+        session={detailSession}
         onClose={closeSheet}
-        title={t('journal.sessionDetail')}
-        showBack
-      >
-        {detailSession && (
-          <div className="ft-session-detail">
-            <div className="ft-session-detail__sticky">
-              {(detailSession.muscles?.length ?? 0) > 0 && (
-                <BodyMuscleMap
-                  active={detailSession.muscles}
-                  size="sm"
-                  className="ft-session-detail__map"
-                />
-              )}
-              <button
-                type="button"
-                className="ft-btn ft-btn--primary ft-session-detail__cta"
-                onClick={() => handlePrimaryAction(detailSession)}
-              >
-                <FaIcon icon={uiIcons.play} className="ft-session-card__action-icon" />
-                {primaryLabel(detailSession)}
-              </button>
-            </div>
-
-            <label className="ft-field">
-              <span className="ft-field__label">{t('journal.date')}</span>
-              <input
-                className="ft-input"
-                type="date"
-                value={detailSession.date}
-                onChange={(e) => patchDetailSession({ date: e.target.value })}
-              />
-            </label>
-
-            {detailSession.durationSeconds > 0 && (
-              <p className="ft-session-detail__duration">
-                {t('journal.duration')}: {formatDuration(detailSession.durationSeconds)}
-              </p>
-            )}
-
-            <label className="ft-field">
-              <span className="ft-field__label">{t('journal.notes')}</span>
-              <textarea
-                className="ft-input"
-                rows={3}
-                value={detailSession.notes ?? ''}
-                onChange={(e) => patchDetailSession({ notes: e.target.value })}
-                placeholder={t('journal.notes')}
-              />
-            </label>
-
-            <ExerciseListEditor
-              exercises={detailSession.exercises?.length ? detailSession.exercises : undefined}
-              onChange={(exercises) => {
-                const fromEx = musclesFromExerciseNames(exercises.map((e) => e.name))
-                patchDetailSession({
-                  exercises,
-                  muscles: fromEx.length ? fromEx : detailSession.muscles,
-                  liveDraft: null,
-                })
-              }}
-            />
-
-            <button
-              type="button"
-              className="ft-btn ft-btn--danger ft-session-detail__delete"
-              onClick={() => handleDeleteFromList(detailSession)}
-            >
-              <FaIcon icon={uiIcons.trash} className="ft-session-card__delete-icon" />
-              {t('common.delete')}
-            </button>
-          </div>
-        )}
-      </BottomSheet>
+        onPatch={patchDetailSession}
+        onPrimary={() => detailSession && handlePrimaryAction(detailSession)}
+        primaryLabel={detailSession ? primaryLabel(detailSession) : ''}
+        onDelete={() => detailSession && handleDeleteFromList(detailSession)}
+      />
 
       <LiveWorkout
         open={Boolean(liveId && liveSession)}
         sessionId={liveId}
         initial={liveSession}
         onClose={() => setLiveId(null)}
-        onSaved={(session) => openDetail(session)}
       />
     </>
   )

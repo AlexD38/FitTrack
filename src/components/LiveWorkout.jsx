@@ -106,7 +106,7 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
   const timer = useRestTimer(restSeconds)
 
   const showBestWeight = useCallback(
-    (name, fallbackWeight = 0) => {
+    (name, fallback = 0) => {
       if (bestModalTimerRef.current) {
         clearTimeout(bestModalTimerRef.current)
         bestModalTimerRef.current = null
@@ -115,8 +115,10 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
         setBestModal(null)
         return false
       }
+      const fallbackWeight = typeof fallback === 'number' ? fallback : Number(fallback?.weight) || 0
+      const fallbackReps = typeof fallback === 'number' ? 0 : Number(fallback?.reps) || 0
       const record = bestWeightRecord(sessions, name, { excludeSessionId: sessionId })
-      const weight = record?.weight || Number(fallbackWeight) || 0
+      const weight = record?.weight || fallbackWeight
       if (weight <= 0) {
         setBestModal(null)
         return false
@@ -124,7 +126,10 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
       setBestModal({
         name: record?.name || name.trim(),
         weight,
+        reps: record?.reps ?? fallbackReps,
         date: record?.date || '',
+        // Bust React reuse so the countdown border restarts on each open.
+        shownAt: Date.now(),
       })
       bestModalTimerRef.current = setTimeout(() => {
         setBestModal(null)
@@ -386,10 +391,12 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
               onClick={dismissBestModal}
             />
             <div
+              key={bestModal.shownAt}
               className="ft-best-weight__card"
               role="dialog"
               aria-modal="true"
               aria-labelledby="ft-best-weight-title"
+              style={{ '--best-weight-ms': `${BEST_WEIGHT_MS}ms` }}
             >
               <p className="ft-best-weight__eyebrow">{t('live.bestWeightTitle')}</p>
               <h2 id="ft-best-weight-title" className="ft-best-weight__name">
@@ -398,6 +405,11 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
               <p className="ft-best-weight__value">
                 {formatHintWeight(bestModal.weight, bestModal.name, workout.exercises, t)}
               </p>
+              {bestModal.reps > 0 && (
+                <p className="ft-best-weight__reps">
+                  {t('live.bestWeightReps').replace('{reps}', bestModal.reps)}
+                </p>
+              )}
               {bestModal.date && (
                 <p className="ft-best-weight__date">
                   {t('live.bestWeightDate').replace(
@@ -408,6 +420,7 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
                   )}
                 </p>
               )}
+              <span className="ft-best-weight__timer" aria-hidden="true" />
             </div>
           </div>,
           document.body,

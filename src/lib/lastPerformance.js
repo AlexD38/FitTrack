@@ -33,9 +33,9 @@ export function lastExerciseSets(sessions, name) {
 }
 
 /**
- * Heaviest logged weight for `name` across sessions, with the date it was hit.
+ * Heaviest logged set for `name` across sessions: weight, reps on that set, and date.
  * Skips `excludeSessionId` (the live session) so prefilled sets don't count as history.
- * Ties keep the most recent session.
+ * Ties: more recent date, then higher reps.
  */
 export function bestWeightRecord(sessions, name, { excludeSessionId } = {}) {
   if (!name?.trim()) return null
@@ -48,13 +48,15 @@ export function bestWeightRecord(sessions, name, { excludeSessionId } = {}) {
       for (const set of ex.sets ?? []) {
         const weight = Number(set.weight) || 0
         if (weight <= 0) continue
+        const reps = Number(set.reps) || 0
         const date = session.date ?? ''
         if (
           !best ||
           weight > best.weight ||
-          (weight === best.weight && date.localeCompare(best.date) > 0)
+          (weight === best.weight && date.localeCompare(best.date) > 0) ||
+          (weight === best.weight && date === best.date && reps > best.reps)
         ) {
-          best = { weight, date, name: ex.name?.trim() || name.trim() }
+          best = { weight, reps, date, name: ex.name?.trim() || name.trim() }
         }
       }
     }

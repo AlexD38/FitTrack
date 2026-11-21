@@ -1,81 +1,71 @@
+import { useState } from 'react'
 import { useLocale } from '../contexts/LocaleContext'
-import { rpeColor } from './RpeGauge'
+import { formatSetSummary } from './ExerciseEditor'
+import { isBodyweightExercise } from '../lib/exercises'
+import { formatDuration } from '../lib/duration'
+import { FaIcon } from './FaIcon'
+import { uiIcons } from '../lib/icons'
+import { RpeFlames } from './RpeGauge'
 
-function SetRow({ set, t }) {
-  const hasRpe = set.rpe != null && set.rpe !== ''
-  const color = hasRpe ? rpeColor(set.rpe) : null
-  const pct = hasRpe ? Math.min(100, Math.max(0, (Number(set.rpe) / 10) * 100)) : 0
-
-  return (
-    <div className="ft-ex-view__set">
-      <div className="ft-ex-view__stats">
-        <span className="ft-ex-view__stat">
-          {Number(set.weight) === 0 ? (
-            <strong className="ft-ex-view__bw">{t('journal.bodyweight')}</strong>
-          ) : (
-            <>
-              <strong>{set.weight}</strong>
-              <span className="ft-ex-view__unit">kg</span>
-            </>
-          )}
-        </span>
-        <span className="ft-ex-view__times" aria-hidden="true">
-          ×
-        </span>
-        <span className="ft-ex-view__stat">
-          <strong>{set.reps}</strong>
-          <span className="ft-ex-view__unit">{t('common.reps')}</span>
-        </span>
-      </div>
-      {hasRpe ? (
-        <div className="ft-ex-view__rpe" title={`${t('rpe.label')} ${set.rpe}`}>
-          <span className="ft-ex-view__rpe-val" style={{ color }}>
-            {set.rpe}
-          </span>
-          <span className="ft-ex-view__rpe-bar" aria-hidden="true">
-            <span
-              className="ft-ex-view__rpe-fill"
-              style={{ width: `${pct}%`, background: color }}
-            />
-          </span>
-        </div>
-      ) : (
-        <span className="ft-ex-view__rpe ft-ex-view__rpe--empty">—</span>
-      )}
-    </div>
-  )
-}
-
-export function SessionExercisesView({ exercises }) {
+/** Compact read-only exercise list — folded by default with count + duration. */
+export function SessionExercisesView({ exercises, durationSeconds = 0, onExpand }) {
   const { t } = useLocale()
+  const [open, setOpen] = useState(false)
   const list = (exercises ?? []).filter((ex) => ex.name?.trim())
+  const count = list.length
 
-  if (!list.length) return null
+  if (!count && !(durationSeconds > 0)) return null
+
+  const toggle = () => {
+    setOpen((prev) => {
+      const next = !prev
+      if (next) onExpand?.()
+      return next
+    })
+  }
+
+  const summaryParts = []
+  if (count > 0) summaryParts.push(`${count} ${t('common.exercises')}`)
+  if (durationSeconds > 0) summaryParts.push(formatDuration(durationSeconds))
 
   return (
-    <div className="ft-ex-view">
-      {list.map((ex, i) => {
-        const sets = ex.sets ?? []
-        return (
-          <article key={`${ex.name}-${i}`} className="ft-ex-view__card">
-            <header className="ft-ex-view__head">
-              <h3 className="ft-ex-view__name">{ex.name}</h3>
-              <span className="ft-ex-view__count">
-                {sets.length} {t('common.sets')}
-              </span>
-            </header>
-            <div className="ft-ex-view__cols" aria-hidden="true">
-              <span>{t('journal.weight')}</span>
-              <span>{t('rpe.label')}</span>
-            </div>
-            <div className="ft-ex-view__sets">
-              {sets.map((s, j) => (
-                <SetRow key={j} set={s} t={t} />
-              ))}
-            </div>
-          </article>
-        )
-      })}
+    <div className={`ft-ex-summary${open ? ' ft-ex-summary--open' : ''}`}>
+      <button
+        type="button"
+        className="ft-ex-summary__toggle"
+        onClick={toggle}
+        aria-expanded={open}
+      >
+        <span className="ft-ex-summary__toggle-text">
+          {open ? t('journal.exercises') : summaryParts.join(' · ') || t('journal.exercises')}
+        </span>
+        <FaIcon
+          icon={uiIcons.chevronDown}
+          className={`ft-ex-summary__chevron${open ? ' ft-ex-summary__chevron--open' : ''}`}
+        />
+      </button>
+
+      {open && count > 0 && (
+        <ul className="ft-ex-summary__list">
+          {list.map((ex, i) => {
+            const sets = ex.sets?.length ? ex.sets : []
+            const withReps = sets.filter((s) => s.reps !== '' && s.reps != null)
+            const sample = withReps[withReps.length - 1] ?? sets[sets.length - 1]
+            const bodyweight = isBodyweightExercise(ex)
+            return (
+              <li key={`${ex.name}-${i}`} className="ft-ex-summary__row">
+                <div className="ft-ex-summary__main">
+                  <span className="ft-ex-summary__name">{ex.name}</span>
+                  <span className="ft-ex-summary__stats">
+                    {formatSetSummary(sets, t, bodyweight)}
+                  </span>
+                </div>
+                <RpeFlames value={sample?.rpe ?? 5} readOnly />
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </div>
   )
 }

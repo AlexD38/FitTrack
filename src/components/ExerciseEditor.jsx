@@ -78,15 +78,18 @@ export function ExerciseBlock({
   const emptyName = !exercise.name?.trim()
   const bodyweight = isBodyweightExercise(exercise)
   const firstWeight = Number(sets[0]?.weight) || 0
+  const firstReps = Number(sets[0]?.reps) || 0
   const bestRecord = useMemo(() => {
     if (emptyName) return null
     const fromHistory = bestWeightRecord(sessions, exercise.name, {
       excludeSessionId: liveSessionId,
     })
     if (fromHistory) return fromHistory
-    if (firstWeight > 0) return { weight: firstWeight, date: '', name: displayName }
+    if (firstWeight > 0) {
+      return { weight: firstWeight, reps: firstReps, date: '', name: displayName }
+    }
     return null
-  }, [emptyName, sessions, exercise.name, liveSessionId, firstWeight, displayName])
+  }, [emptyName, sessions, exercise.name, liveSessionId, firstWeight, firstReps, displayName])
   const canShowBest = Boolean(onShowBestWeight) && Boolean(bestRecord)
   const firstSetPending = trackDone && !sets[0]?.done
   const promptedKeyRef = useRef(null)
@@ -101,7 +104,7 @@ export function ExerciseBlock({
     if (!key || promptedKeyRef.current === key) return undefined
     // Wait until the live sheet is on screen — Relancer paints after the click.
     const id = window.setTimeout(() => {
-      if (onShowBestWeight(exercise.name, bestRecord.weight)) promptedKeyRef.current = key
+      if (onShowBestWeight(exercise.name, bestRecord)) promptedKeyRef.current = key
     }, 400)
     return () => window.clearTimeout(id)
   }, [collapsed, onShowBestWeight, emptyName, firstSetPending, exercise.name, bestRecord])
@@ -211,7 +214,7 @@ export function ExerciseBlock({
           <button
             type="button"
             className="ft-ex-block__best"
-            onClick={() => onShowBestWeight(exercise.name, bestRecord.weight)}
+            onClick={() => onShowBestWeight(exercise.name, bestRecord)}
             title={t('live.bestWeightTitle')}
           >
             <FaIcon icon={uiIcons.weightHanging} />
@@ -273,21 +276,22 @@ export function ExerciseBlock({
           <button
             type="button"
             className="ft-set-inline__record"
-            onClick={() => onShowBestWeight(exercise.name, bestRecord.weight)}
+            onClick={() => onShowBestWeight(exercise.name, bestRecord)}
           >
-            {bestRecord.date
+            {(bestRecord.date
               ? t('live.bestWeightBannerDated')
-                  .replace('{weight}', formatSetWeight(bestRecord.weight, bodyweight, t))
-                  .replace(
-                    '{date}',
-                    format(parseISO(bestRecord.date), 'd MMM', {
+              : t('live.bestWeightBanner')
+            )
+              .replace('{weight}', formatSetWeight(bestRecord.weight, bodyweight, t))
+              .replace('{reps}', bestRecord.reps > 0 ? bestRecord.reps : '—')
+              .replace(
+                '{date}',
+                bestRecord.date
+                  ? format(parseISO(bestRecord.date), 'd MMM', {
                       locale: locale === 'fr' ? fr : enUS,
-                    }),
-                  )
-              : t('live.bestWeightBanner').replace(
-                  '{weight}',
-                  formatSetWeight(bestRecord.weight, bodyweight, t),
-                )}
+                    })
+                  : '',
+              )}
           </button>
         )}
         {sets.map((set, i) => {

@@ -3,8 +3,10 @@ import { PageHeader } from '../components/PageHeader'
 import { SettingsButton } from '../components/SettingsMenu'
 import { BodyMuscleMap } from '../components/BodyMuscleMap'
 import { ExerciseThumb } from '../components/ExerciseThumb'
+import { ExerciseMedia } from '../components/ExerciseMedia'
 import { EmptyState } from '../components/EmptyState'
 import { equipmentLabel, exerciseLabel, groupedLibrary } from '../lib/exercises'
+import { getFreeExerciseMedia } from '../lib/freeExerciseDb'
 import { MUSCLE_GROUPS, getMuscleColor } from '../lib/muscles'
 import { muscleLabel } from '../lib/i18n'
 import { useLocale } from '../contexts/LocaleContext'
@@ -69,6 +71,9 @@ export function LibraryPage({ onOpenSettings }) {
             {muscleLabel(locale, selected.muscle)}
           </p>
         )}
+        {selected && getFreeExerciseMedia(selected.baseId) && (
+          <ExerciseMedia key={selected.baseId} exerciseRef={selected.baseId} />
+        )}
       </section>
 
       <div className="ft-field">
@@ -126,7 +131,7 @@ export function LibraryPage({ onOpenSettings }) {
                 className={`ft-library__item${active ? ' ft-library__item--active' : ''}`}
                 onClick={() => selectExercise(ex)}
               >
-                <ExerciseThumb muscle={ex.muscle} size="md" />
+                <ExerciseThumb muscle={ex.muscle} size="md" exerciseRef={ex.baseId} />
                 <span className="ft-library__item-text">
                   <span className="ft-library__item-name">{name}</span>
                   <span
