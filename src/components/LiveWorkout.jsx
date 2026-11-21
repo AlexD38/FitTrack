@@ -344,6 +344,7 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
           trackDone
           onSetDone={startRest}
           onShowBestWeight={showBestWeight}
+          liveSessionId={sessionId}
         />
       </div>
 

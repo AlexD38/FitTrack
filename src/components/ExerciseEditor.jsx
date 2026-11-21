@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { format, parseISO } from 'date-fns'
+import { fr, enUS } from 'date-fns/locale'
 import { useLocale } from '../contexts/LocaleContext'
 import { useFitness } from '../contexts/FitnessContext'
 import { FaIcon } from './FaIcon'
@@ -64,8 +66,9 @@ export function ExerciseBlock({
   trackDone = false,
   onSetDone,
   onShowBestWeight,
+  liveSessionId,
 }) {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   const { sessions } = useFitness()
   // Names can't be typed, so a freshly added (unnamed) exercise opens the list straight away.
   const [nameOpen, setNameOpen] = useState(() => !collapsed && !exercise.name?.trim())
@@ -75,29 +78,33 @@ export function ExerciseBlock({
   const emptyName = !exercise.name?.trim()
   const bodyweight = isBodyweightExercise(exercise)
   const firstWeight = Number(sets[0]?.weight) || 0
-  const hasBestWeight = useMemo(
-    () => !emptyName && Boolean(bestWeightRecord(sessions, exercise.name)),
-    [emptyName, sessions, exercise.name],
-  )
-  const canShowBest = Boolean(onShowBestWeight) && (hasBestWeight || firstWeight > 0)
+  const bestRecord = useMemo(() => {
+    if (emptyName) return null
+    const fromHistory = bestWeightRecord(sessions, exercise.name, {
+      excludeSessionId: liveSessionId,
+    })
+    if (fromHistory) return fromHistory
+    if (firstWeight > 0) return { weight: firstWeight, date: '', name: displayName }
+    return null
+  }, [emptyName, sessions, exercise.name, liveSessionId, firstWeight, displayName])
+  const canShowBest = Boolean(onShowBestWeight) && Boolean(bestRecord)
   const firstSetPending = trackDone && !sets[0]?.done
   const promptedKeyRef = useRef(null)
 
   // Live: when the first set of this exercise is ready to fill, flash the max-weight modal once.
   useEffect(() => {
-    if (collapsed || !onShowBestWeight || emptyName || !firstSetPending) {
+    if (collapsed || !onShowBestWeight || emptyName || !firstSetPending || !bestRecord) {
       if (collapsed) promptedKeyRef.current = null
       return undefined
     }
     const key = exerciseKey(exercise.name)
     if (!key || promptedKeyRef.current === key) return undefined
-    const weight = Number(sets[0]?.weight) || 0
-    // Defer one frame so the live sheet is painted; only lock the key if it actually showed.
+    // Wait until the live sheet is on screen — Relancer paints after the click.
     const id = window.setTimeout(() => {
-      if (onShowBestWeight(exercise.name, weight)) promptedKeyRef.current = key
-    }, 50)
+      if (onShowBestWeight(exercise.name, bestRecord.weight)) promptedKeyRef.current = key
+    }, 400)
     return () => window.clearTimeout(id)
-  }, [collapsed, onShowBestWeight, emptyName, firstSetPending, exercise.name, sets[0]?.weight])
+  }, [collapsed, onShowBestWeight, emptyName, firstSetPending, exercise.name, bestRecord])
 
   const toggleBodyweight = () => onChange({ ...exercise, bodyweight: !bodyweight })
 
@@ -204,11 +211,11 @@ export function ExerciseBlock({
           <button
             type="button"
             className="ft-ex-block__best"
-            onClick={() => onShowBestWeight(exercise.name, firstWeight)}
-            aria-label={t('live.bestWeightShow')}
-            title={t('live.bestWeightShow')}
+            onClick={() => onShowBestWeight(exercise.name, bestRecord.weight)}
+            title={t('live.bestWeightTitle')}
           >
             <FaIcon icon={uiIcons.weightHanging} />
+            <span>{t('live.bestWeightShow')}</span>
           </button>
         )}
         {hasMenu && (
@@ -262,6 +269,27 @@ export function ExerciseBlock({
           <span>{t('common.reps')}</span>
           {trackDone && <span />}
         </div>
+        {canShowBest && bestRecord && (
+          <button
+            type="button"
+            className="ft-set-inline__record"
+            onClick={() => onShowBestWeight(exercise.name, bestRecord.weight)}
+          >
+            {bestRecord.date
+              ? t('live.bestWeightBannerDated')
+                  .replace('{weight}', formatSetWeight(bestRecord.weight, bodyweight, t))
+                  .replace(
+                    '{date}',
+                    format(parseISO(bestRecord.date), 'd MMM', {
+                      locale: locale === 'fr' ? fr : enUS,
+                    }),
+                  )
+              : t('live.bestWeightBanner').replace(
+                  '{weight}',
+                  formatSetWeight(bestRecord.weight, bodyweight, t),
+                )}
+          </button>
+        )}
         {sets.map((set, i) => {
           const weight = set.weight === '' || set.weight == null ? 0 : Number(set.weight) || 0
           const reps = set.reps === '' || set.reps == null ? 0 : Number(set.reps) || 0
@@ -371,6 +399,7 @@ export function ExerciseListEditor({
   trackDone = false,
   onSetDone,
   onShowBestWeight,
+  liveSessionId,
 }) {
   const { t } = useLocale()
   const list = exercises?.length ? exercises : [createEmptyExercise()]
@@ -427,6 +456,7 @@ export function ExerciseListEditor({
             trackDone={trackDone}
             onSetDone={handleSetDone}
             onShowBestWeight={onShowBestWeight}
+            liveSessionId={liveSessionId}
           />
         ))}
       </div>

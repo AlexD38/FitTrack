@@ -175,7 +175,9 @@ const STRINGS = {
       bestWeightTitle: 'Poids max',
       bestWeightHint: 'Sur {name} le {date} tu avais mis : {weight}',
       bestWeightDate: 'le {date}',
-      bestWeightShow: 'Voir le poids max',
+      bestWeightShow: 'Max',
+      bestWeightBanner: 'Record : {weight}',
+      bestWeightBannerDated: 'Record : {weight} ({date})',
     },
     templates: {
       title: 'Programmes',
@@ -465,7 +467,9 @@ const STRINGS = {
       bestWeightTitle: 'Max weight',
       bestWeightHint: 'On {name} on {date} you logged: {weight}',
       bestWeightDate: 'on {date}',
-      bestWeightShow: 'Show max weight',
+      bestWeightShow: 'Max',
+      bestWeightBanner: 'Record: {weight}',
+      bestWeightBannerDated: 'Record: {weight} ({date})',
     },
     templates: {
       title: 'Programs',
