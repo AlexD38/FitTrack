@@ -32,7 +32,7 @@ export const PROGRAM_TEMPLATES = [
   },
   {
     id: 'legs',
-    muscles: ['legs', 'glutes'],
+    muscles: ['quads', 'hamstrings', 'calves', 'glutes'],
     exercises: [
       ex('squat', 8),
       ex('leg-press', 10),
@@ -45,7 +45,7 @@ export const PROGRAM_TEMPLATES = [
   },
   {
     id: 'fullbody',
-    muscles: ['chest', 'back', 'legs', 'shoulders'],
+    muscles: ['chest', 'back', 'quads', 'hamstrings', 'shoulders'],
     exercises: [
       ex('squat', 8),
       ex('bench-press', 8),
@@ -69,7 +69,7 @@ export const PROGRAM_TEMPLATES = [
   },
   {
     id: 'lower',
-    muscles: ['legs', 'glutes', 'core'],
+    muscles: ['quads', 'hamstrings', 'calves', 'glutes', 'core'],
     exercises: [
       ex('squat', 8),
       ex('romanian-deadlift', 10),

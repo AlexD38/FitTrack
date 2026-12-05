@@ -108,6 +108,28 @@ const GLYPHS = {
       <rect x="26" y="10" width="8" height="28" rx="4" />
     </g>
   ),
+  quads: (
+    <g fill="currentColor">
+      <path d="M13 9 h10 l-1 20 c0 5-2 9-4 10 c-2-1-5-5-5-10 Z" />
+      <path d="M25 9 h10 l0 20 c0 5-3 9-5 10 c-2-1-4-5-4-10 Z" />
+    </g>
+  ),
+  hamstrings: (
+    <g fill="currentColor">
+      <rect x="14" y="8" width="8" height="22" rx="4" />
+      <rect x="26" y="8" width="8" height="22" rx="4" />
+      <rect x="15" y="32" width="6" height="8" rx="3" opacity="0.45" />
+      <rect x="27" y="32" width="6" height="8" rx="3" opacity="0.45" />
+    </g>
+  ),
+  calves: (
+    <g fill="currentColor">
+      <rect x="15" y="8" width="6" height="10" rx="3" opacity="0.45" />
+      <rect x="27" y="8" width="6" height="10" rx="3" opacity="0.45" />
+      <path d="M14 20 c0-2 8-2 8 0 c1 6 0 14-2 20 h-4 c-2-6-3-14-2-20 Z" />
+      <path d="M26 20 c0-2 8-2 8 0 c1 6 0 14-2 20 h-4 c-2-6-3-14-2-20 Z" />
+    </g>
+  ),
   glutes: (
     <g fill="currentColor">
       <circle cx="18" cy="26" r="9" />

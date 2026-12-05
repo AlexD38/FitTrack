@@ -1,6 +1,7 @@
 import { muscleLabel } from '../lib/i18n'
 import { ANTERIOR_PARTS, POSTERIOR_PARTS, BODY_VIEWBOX } from '../lib/bodyMapData'
 import { useLocale } from '../contexts/LocaleContext'
+import { expandMuscleIds } from '../lib/muscles'
 
 function BodyView({ parts, active, label }) {
   return (
@@ -34,7 +35,7 @@ function BodyView({ parts, active, label }) {
  */
 export function BodyMuscleMap({ active = [], size = 'md', className = '' }) {
   const { locale, t } = useLocale()
-  const activeSet = new Set((active ?? []).filter((id) => id && id !== 'cardio'))
+  const activeSet = new Set(expandMuscleIds(active).filter((id) => id && id !== 'cardio'))
   const label = (id) => muscleLabel(locale, id)
 
   return (

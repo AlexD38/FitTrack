@@ -11,7 +11,8 @@ import {
 
 import { DEFAULT_PALETTE, isValidPalette } from '../lib/palettes'
 import { withLastPerformance } from '../lib/lastPerformance'
-import { canonicalExerciseName } from '../lib/exercises'
+import { canonicalExerciseName, musclesFromExerciseNames } from '../lib/exercises'
+import { LEGACY_LEGS, LEG_GROUPS } from '../lib/muscles'
 import {
   SESSION_STATUS,
   findActiveSession,
@@ -52,6 +53,22 @@ function withCanonicalExerciseNames(session) {
   return { ...session, exercises: rename(session.exercises), liveDraft: rename(session.liveDraft) }
 }
 
+/**
+ * Sessions saved when "legs" was a single group: replace it with the leg groups their
+ * exercises actually hit, or all three when no exercise says which.
+ */
+function withSplitLegMuscles(session) {
+  if (!Array.isArray(session.muscles) || !session.muscles.includes(LEGACY_LEGS)) return session
+  const names = (session.exercises ?? []).map((ex) => ex.name)
+  const fromExercises = musclesFromExerciseNames(names).filter((m) => LEG_GROUPS.includes(m))
+  const legs = fromExercises.length ? fromExercises : LEG_GROUPS
+  const muscles = []
+  for (const m of session.muscles) {
+    for (const next of m === LEGACY_LEGS ? legs : [m]) if (!muscles.includes(next)) muscles.push(next)
+  }
+  return { ...session, muscles }
+}
+
 function normalizeState(parsed) {
   if (!parsed) return null
   const settings = { ...DEFAULT_SETTINGS, ...parsed.settings }
@@ -65,7 +82,7 @@ function normalizeState(parsed) {
     Object.entries(settings.exerciseGoals).map(([name, goal]) => [canonicalExerciseName(name), goal]),
   )
   const sessions = Array.isArray(parsed.sessions)
-    ? parsed.sessions.map((s) => withSessionStatus(withCanonicalExerciseNames(s)))
+    ? parsed.sessions.map((s) => withSessionStatus(withSplitLegMuscles(withCanonicalExerciseNames(s))))
     : []
   return {
     sessions,
