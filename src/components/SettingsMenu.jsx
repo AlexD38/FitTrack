@@ -201,6 +201,18 @@ export function SettingsMenu({ open, onClose }) {
               </Chip>
             ))}
           </div>
+          <div className="ft-settings__toggles">
+            <button
+              type="button"
+              className={`ft-settings__toggle${settings.restByRpe !== false ? ' ft-settings__toggle--on' : ''}`}
+              onClick={() => updateSettings({ restByRpe: settings.restByRpe === false })}
+              aria-pressed={settings.restByRpe !== false}
+            >
+              <FaIcon icon={uiIcons.rpe} className="ft-settings__toggle-icon" />
+              <span>{t('settings.restByRpe')}</span>
+            </button>
+          </div>
+          <p className="ft-settings__hint">{t('settings.restByRpeHint')}</p>
         </div>
 
         <div className="ft-settings__group">

@@ -5256,3 +5256,10 @@ input.ft-stepper__value {
 .ft-ex-block__tools .ft-ex-block__best {
   margin-top: 0;
 }
+
+.ft-rest-bar__note {
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  opacity: 0.85;
+}

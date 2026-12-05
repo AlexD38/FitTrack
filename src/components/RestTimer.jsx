@@ -177,7 +177,10 @@ export function RestBar({ timer }) {
         onClick={() => timer.setFocused(true)}
         aria-label={t('live.restExpand')}
       >
-        <span className="ft-rest-bar__label">{done ? t('timer.done') : t('timer.rest')}</span>
+        <span className="ft-rest-bar__label">
+          {done ? t('timer.done') : t('timer.rest')}
+          {!done && timer.note && <span className="ft-rest-bar__note"> · {timer.note}</span>}
+        </span>
         <span className="ft-rest-bar__value">{done ? '✓' : formatRestTime(remaining)}</span>
       </button>
       {done ? (
@@ -210,6 +213,8 @@ export function useRestTimer(defaultSeconds = 90) {
   const [running, setRunning] = useState(false)
   const [done, setDone] = useState(false)
   const [focused, setFocused] = useState(false)
+  // Why this duration (e.g. "RPE 9 (+30 s)"); cleared by any start without one.
+  const [note, setNote] = useState(null)
   const timeRef = useRef(null)
   const ringRef = useRef(null)
   const alertedRef = useRef(false)
@@ -273,8 +278,9 @@ export function useRestTimer(defaultSeconds = 90) {
   }, [])
 
   const start = useCallback(
-    (seconds, { focus = true } = {}) => {
+    (seconds, { focus = true, note: reason = null } = {}) => {
       const next = Math.max(5, Math.min(seconds ?? duration, 330))
+      setNote(reason)
       setDuration(next)
       setRemaining(next)
       setDone(false)
@@ -311,6 +317,7 @@ export function useRestTimer(defaultSeconds = 90) {
 
   return {
     duration,
+    note,
     remaining,
     running,
     done,

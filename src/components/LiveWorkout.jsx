@@ -14,6 +14,7 @@ import { durationBetween, formatDuration } from '../lib/duration'
 import { lockBodyScroll, unlockBodyScroll } from '../lib/bodyScrollLock'
 import { uiIcons } from '../lib/icons'
 import { formatNumber } from '../lib/format'
+import { restForRpe } from '../lib/coach'
 
 const RPE_HINT_KEY = 'ft-rpe-hint-seen'
 
@@ -365,7 +366,19 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
   }
 
   const startRest = () => timer.start(restSeconds, { focus: false })
-  const startRestAfter = (exercise) => timer.start(restFor(exercise).value, { focus: false })
+  const startRestAfter = (exercise, set) => {
+    const base = restFor(exercise).value
+    if (settings.restByRpe === false) {
+      timer.start(base, { focus: false })
+      return
+    }
+    const { seconds, delta, rpe } = restForRpe(base, set?.rpe)
+    const note =
+      rpe != null && delta !== 0
+        ? `${t('rpe.label')} ${formatNumber(rpe, locale)} (${delta > 0 ? '+' : '−'}${Math.abs(delta)} s)`
+        : null
+    timer.start(seconds, { focus: false, note })
+  }
 
   if (!open || !workout) return null
 

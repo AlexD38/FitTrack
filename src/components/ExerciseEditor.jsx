@@ -195,7 +195,7 @@ export function ExerciseBlock({
     onChange(updated)
     if (nowDone) {
       detectRecord(idx)
-      onSetDone?.(updated)
+      onSetDone?.(updated, nextSets[idx])
     }
   }
 
@@ -706,11 +706,18 @@ export function ExerciseListEditor({
     )
   }
 
-  const handleSetDone = (idx, updated) => {
+  const handleSetDone = (idx, updated, set) => {
     const next = list.map((ex, i) => (i === idx ? updated : ex))
     const range = supersetRange(next, idx)
     if (range && focusMode) {
       const [start, end] = range
+      // Rest after a round follows its hardest set (latest checked set of each exercise).
+      const roundSets = next
+        .slice(start, end + 1)
+        .map((ex) => [...(ex.sets ?? [])].reverse().find((s) => s.done))
+        .filter(Boolean)
+      const rated = roundSets.filter((s) => s.rpe != null && Number(s.rpe) !== 5)
+      const hardest = rated.length ? rated.reduce((a, b) => (Number(b.rpe) > Number(a.rpe) ? b : a)) : set
       // Mid-round: go straight to the next exercise of the superset, no rest.
       for (let i = idx + 1; i <= end; i += 1) {
         if (hasPending(next[i])) {
@@ -718,7 +725,7 @@ export function ExerciseListEditor({
           return
         }
       }
-      onSetDone?.(updated)
+      onSetDone?.(updated, hardest)
       // Round over: back to the first exercise of the group that still has sets.
       for (let i = start; i <= end; i += 1) {
         if (hasPending(next[i])) {
@@ -730,7 +737,7 @@ export function ExerciseListEditor({
       if (after >= 0) setActiveIndex(after)
       return
     }
-    onSetDone?.(updated)
+    onSetDone?.(updated, set)
     if (focusMode && !hasPending(updated)) {
       const after = next.findIndex((ex, i) => i > idx && hasPending(ex))
       const before = next.findIndex((ex) => ex.name?.trim() && hasPending(ex))
@@ -775,7 +782,7 @@ export function ExerciseListEditor({
               onMoveUp={list.length > 1 && i > 0 ? () => moveAt(i, -1) : undefined}
               onMoveDown={list.length > 1 && i < list.length - 1 ? () => moveAt(i, 1) : undefined}
               trackDone={trackDone}
-              onSetDone={(updated) => handleSetDone(i, updated)}
+              onSetDone={(updated, set) => handleSetDone(i, updated, set)}
               onShowBestWeight={onShowBestWeight}
               onShowLastPerformance={onShowLastPerformance}
               onRecord={onRecord}

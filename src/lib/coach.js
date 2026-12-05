@@ -166,3 +166,21 @@ export function weeklyMuscleSets(sessions, date = new Date()) {
   }
   return { current, previous }
 }
+
+const MIN_REST_SECONDS = 30
+
+/**
+ * Rest after a set, scaled by how hard it was: RPE ≤ 6 → −30 s, 7–8 → base, 9 → +30 s, 10 → +60 s.
+ * RPE 5 is the untouched default (not rated), so it keeps the base rest. Never below 30 s.
+ */
+export function restForRpe(baseSeconds, rpe) {
+  const base = Math.max(MIN_REST_SECONDS, Number(baseSeconds) || 90)
+  const value = Number(rpe)
+  if (!Number.isFinite(value) || value === 5) return { seconds: base, delta: 0, rpe: null }
+  let delta = 0
+  if (value <= 6) delta = -30
+  else if (value >= 10) delta = 60
+  else if (value >= 9) delta = 30
+  const seconds = Math.max(MIN_REST_SECONDS, base + delta)
+  return { seconds, delta: seconds - base, rpe: value }
+}
