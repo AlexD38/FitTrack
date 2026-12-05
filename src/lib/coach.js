@@ -25,11 +25,15 @@ const BIG_JUMP_BASES = new Set([
   'leg-press',
   'hack-squat',
   'hip-thrust',
+  'rack-pull',
+  'pendulum-squat',
 ])
 
 function loadIncrement(name) {
   const lib = findLibraryExercise(name)
   if (!lib) return 2.5
+  // Kettlebells come in 4 kg steps.
+  if (lib.equipment === 'kettlebell') return 4
   if (BIG_JUMP_BASES.has(lib.baseId) && lib.equipment !== 'dumbbell') return 5
   // Dumbbells usually go up 1 kg per hand, i.e. 2 kg on the pair.
   if (lib.equipment === 'dumbbell') return 2
@@ -71,7 +75,8 @@ export function suggestNextLoad(sessions, name, { excludeSessionId } = {}) {
 }
 
 export const PLATE_SIZES = [25, 20, 15, 10, 5, 2.5, 1.25]
-export const BAR_WEIGHTS = [20, 15, 10, 0]
+// 25 kg covers most trap bars, 10 kg an EZ bar.
+export const BAR_WEIGHTS = [25, 20, 15, 10, 0]
 
 /** Plates per side to load `target` on a `bar`; `remainder` is what can't be made. */
 export function platesPerSide(target, bar = 20, sizes = PLATE_SIZES) {

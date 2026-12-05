@@ -4,7 +4,7 @@ import { useLocale } from '../contexts/LocaleContext'
 import { equipmentLabel } from '../lib/exercises'
 
 const AUTO_PICK_SECONDS = 10
-const EQUIPMENT_ORDER = ['machine', 'barbell', 'dumbbell', 'cable', 'bodyweight']
+const EQUIPMENT_ORDER = ['machine', 'barbell', 'smith', 'dumbbell', 'kettlebell', 'ez-bar', 'trap-bar', 'cable', 'bodyweight']
 
 function capitalize(text) {
   return text ? text.charAt(0).toUpperCase() + text.slice(1) : text

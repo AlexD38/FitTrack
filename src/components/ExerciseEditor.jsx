@@ -21,6 +21,7 @@ const WEIGHT_STEP = 2.5
 const WEIGHT_MAX = 500
 const REPS_MAX = 100
 const REST_CHOICES = [45, 60, 90, 120, 150, 180, 240]
+const PLATE_LOADED = new Set(['barbell', 'smith', 'ez-bar', 'trap-bar'])
 
 export function createEmptyExercise() {
   return { name: '', sets: [emptySet()] }
@@ -250,9 +251,10 @@ export function ExerciseBlock({
   }
 
   const doneCount = trackDone ? sets.filter((s) => s.done).length : 0
-  // Plates only make sense on a bar (custom names may be one too).
+  // Plates only make sense on a loaded bar (custom names may be one too).
   const libEntry = findLibraryExercise(exercise.name)
-  const canPlates = trackDone && !bodyweight && !emptyName && (!libEntry || libEntry.equipment === 'barbell')
+  const canPlates =
+    trackDone && !bodyweight && !emptyName && (!libEntry || PLATE_LOADED.has(libEntry.equipment))
   const canRest = trackDone && Boolean(onSetRest) && !emptyName
   const hasMenu = Boolean(
     onMoveUp || onMoveDown || onRemove || onLinkNext || onUnlink || canPlates || canRest || !emptyName,
