@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { todayIsoDate } from '../lib/sessionStatus'
 import { useLocale } from '../contexts/LocaleContext'
 import { useFitness } from '../contexts/FitnessContext'
 import { NumberStepper } from './NumberStepper'
@@ -7,7 +8,7 @@ export function WeightForm({ onSave, onCancel }) {
   const { t } = useLocale()
   const { settings, weightEntries } = useFitness()
   const unit = settings.weightUnit ?? 'kg'
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(todayIsoDate())
   const [weight, setWeight] = useState(() => Number(weightEntries?.[0]?.weight) || 70)
   const [note, setNote] = useState('')
 

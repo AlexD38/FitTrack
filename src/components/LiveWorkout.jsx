@@ -7,10 +7,9 @@ import { useLocale } from '../contexts/LocaleContext'
 import { ExerciseListEditor, createEmptyExercise } from './ExerciseEditor'
 import { RestBar, RestTimerModal, formatRestTime, useRestTimer } from './RestTimer'
 import { FaIcon } from './FaIcon'
-import { isBodyweightExercise, musclesFromExerciseNames } from '../lib/exercises'
-import { bestWeightRecord } from '../lib/lastPerformance'
+import { exerciseKey, isBodyweightExercise, musclesFromExerciseNames } from '../lib/exercises'
 import { normalizeSetsForSave } from '../lib/sets'
-import { SESSION_STATUS } from '../lib/sessionStatus'
+import { SESSION_STATUS, todayIsoDate } from '../lib/sessionStatus'
 import { durationBetween, formatDuration } from '../lib/duration'
 import { lockBodyScroll, unlockBodyScroll } from '../lib/bodyScrollLock'
 import { uiIcons } from '../lib/icons'
@@ -19,7 +18,7 @@ const RPE_HINT_KEY = 'ft-rpe-hint-seen'
 
 function buildLiveState(payload) {
   return {
-    date: payload.date ?? new Date().toISOString().slice(0, 10),
+    date: payload.date ?? todayIsoDate(),
     muscles: [...(payload.muscles ?? [])],
     notes: payload.notes ?? '',
     startedAt: payload.startedAt ?? null,
@@ -75,22 +74,27 @@ function toPersistPayload(workout, { requireSets }) {
   }
 }
 
-function formatHintWeight(weight, exerciseName, exercises, t) {
-  const match = (exercises ?? []).find((ex) => ex.name?.trim() === exerciseName)
-  const bodyweight = isBodyweightExercise(match ?? { name: exerciseName })
+function formatHintWeight(weight, exerciseName, exercises, t, loggedBodyweight) {
+  const key = exerciseKey(exerciseName)
+  const match = (exercises ?? []).find((ex) => ex.name?.trim() && exerciseKey(ex.name) === key)
+  const bodyweight = isBodyweightExercise(
+    match ?? { name: exerciseName, ...(typeof loggedBodyweight === 'boolean' ? { bodyweight: loggedBodyweight } : {}) },
+  )
   const w = Number(weight) || 0
   if (!bodyweight) return `${w} ${t('common.kg')}`
   return w > 0 ? `${t('journal.bodyweight')} +${w} ${t('common.kg')}` : t('journal.bodyweight')
 }
 
 const BEST_WEIGHT_MS = 3000
+// A list of sets takes longer to read than one number.
+const LAST_PERFORMANCE_MS = 5000
 
 export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
-  const { updateSession, deleteSession, settings, sessions } = useFitness()
+  const { updateSession, deleteSession, settings } = useFitness()
   const { t, locale } = useLocale()
   const [workout, setWorkout] = useState(null)
   const [elapsed, setElapsed] = useState(0)
-  const [bestModal, setBestModal] = useState(null)
+  const [infoModal, setInfoModal] = useState(null)
   const [showRpeHint, setShowRpeHint] = useState(() => {
     try {
       return localStorage.getItem(RPE_HINT_KEY) !== '1'
@@ -101,56 +105,65 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
   const workoutRef = useRef(null)
   const sessionIdRef = useRef(sessionId)
   const finishingRef = useRef(false)
-  const bestModalTimerRef = useRef(null)
+  const infoModalTimerRef = useRef(null)
   const restSeconds = settings.defaultRestSeconds ?? 90
   const timer = useRestTimer(restSeconds)
 
-  const showBestWeight = useCallback(
-    (name, fallback = 0) => {
-      if (bestModalTimerRef.current) {
-        clearTimeout(bestModalTimerRef.current)
-        bestModalTimerRef.current = null
-      }
-      if (!name?.trim()) {
-        setBestModal(null)
-        return false
-      }
-      const fallbackWeight = typeof fallback === 'number' ? fallback : Number(fallback?.weight) || 0
-      const fallbackReps = typeof fallback === 'number' ? 0 : Number(fallback?.reps) || 0
-      const record = bestWeightRecord(sessions, name, { excludeSessionId: sessionId })
-      const weight = record?.weight || fallbackWeight
-      if (weight <= 0) {
-        setBestModal(null)
-        return false
-      }
-      setBestModal({
-        name: record?.name || name.trim(),
-        weight,
-        reps: record?.reps ?? fallbackReps,
-        date: record?.date || '',
-        // Bust React reuse so the countdown border restarts on each open.
-        shownAt: Date.now(),
-      })
-      bestModalTimerRef.current = setTimeout(() => {
-        setBestModal(null)
-        bestModalTimerRef.current = null
-      }, BEST_WEIGHT_MS)
-      return true
+  const dismissInfoModal = useCallback(() => {
+    if (infoModalTimerRef.current) {
+      clearTimeout(infoModalTimerRef.current)
+      infoModalTimerRef.current = null
+    }
+    setInfoModal(null)
+  }, [])
+
+  /** Flash a self-dismissing card; `shownAt` busts React reuse so the countdown border restarts. */
+  const flashInfoModal = useCallback(
+    (modal) => {
+      dismissInfoModal()
+      setInfoModal({ ...modal, shownAt: Date.now() })
+      infoModalTimerRef.current = setTimeout(() => {
+        setInfoModal(null)
+        infoModalTimerRef.current = null
+      }, modal.durationMs)
     },
-    [sessions, sessionId],
+    [dismissInfoModal],
   )
 
-  const dismissBestModal = useCallback(() => {
-    if (bestModalTimerRef.current) {
-      clearTimeout(bestModalTimerRef.current)
-      bestModalTimerRef.current = null
-    }
-    setBestModal(null)
-  }, [])
+  const showBestWeight = useCallback(
+    (name, record) => {
+      if (!name?.trim() || !(record?.weight > 0)) {
+        dismissInfoModal()
+        return false
+      }
+      flashInfoModal({
+        kind: 'best',
+        durationMs: BEST_WEIGHT_MS,
+        name: record.name || name.trim(),
+        weight: record.weight,
+        reps: Number(record.reps) || 0,
+        date: record.date || '',
+      })
+      return true
+    },
+    [dismissInfoModal, flashInfoModal],
+  )
+
+  const showLastPerformance = useCallback(
+    (record) => {
+      if (!record?.sets?.length) {
+        dismissInfoModal()
+        return false
+      }
+      flashInfoModal({ kind: 'last', durationMs: LAST_PERFORMANCE_MS, ...record })
+      return true
+    },
+    [dismissInfoModal, flashInfoModal],
+  )
 
   useEffect(() => {
     return () => {
-      if (bestModalTimerRef.current) clearTimeout(bestModalTimerRef.current)
+      if (infoModalTimerRef.current) clearTimeout(infoModalTimerRef.current)
     }
   }, [])
 
@@ -349,6 +362,7 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
           trackDone
           onSetDone={startRest}
           onShowBestWeight={showBestWeight}
+          onShowLastPerformance={showLastPerformance}
           liveSessionId={sessionId}
         />
       </div>
@@ -381,40 +395,59 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
         ringRef={timer.ringRef}
       />
 
-      {bestModal &&
+      {infoModal &&
         createPortal(
           <div className="ft-best-weight" role="presentation">
             <button
               type="button"
               className="ft-best-weight__backdrop"
               aria-label={t('common.close')}
-              onClick={dismissBestModal}
+              onClick={dismissInfoModal}
             />
             <div
-              key={bestModal.shownAt}
-              className="ft-best-weight__card"
+              key={infoModal.shownAt}
+              className={`ft-best-weight__card ft-best-weight__card--${infoModal.kind}`}
               role="dialog"
               aria-modal="true"
               aria-labelledby="ft-best-weight-title"
-              style={{ '--best-weight-ms': `${BEST_WEIGHT_MS}ms` }}
+              style={{ '--best-weight-ms': `${infoModal.durationMs}ms` }}
             >
-              <p className="ft-best-weight__eyebrow">{t('live.bestWeightTitle')}</p>
-              <h2 id="ft-best-weight-title" className="ft-best-weight__name">
-                {bestModal.name}
-              </h2>
-              <p className="ft-best-weight__value">
-                {formatHintWeight(bestModal.weight, bestModal.name, workout.exercises, t)}
+              <p className="ft-best-weight__eyebrow">
+                {t(infoModal.kind === 'last' ? 'live.lastTitle' : 'live.bestWeightTitle')}
               </p>
-              {bestModal.reps > 0 && (
-                <p className="ft-best-weight__reps">
-                  {t('live.bestWeightReps').replace('{reps}', bestModal.reps)}
-                </p>
+              <h2 id="ft-best-weight-title" className="ft-best-weight__name">
+                {infoModal.name}
+              </h2>
+              {infoModal.kind === 'best' ? (
+                <>
+                  <p className="ft-best-weight__value">
+                    {formatHintWeight(infoModal.weight, infoModal.name, workout.exercises, t)}
+                  </p>
+                  {infoModal.reps > 0 && (
+                    <p className="ft-best-weight__reps">
+                      {t('live.bestWeightReps').replace('{reps}', infoModal.reps)}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <ol className="ft-best-weight__sets">
+                  {infoModal.sets.map((set, i) => (
+                    <li key={i} className="ft-best-weight__set">
+                      <span className="ft-best-weight__set-num">{i + 1}</span>
+                      <span className="ft-best-weight__set-value">
+                        {formatHintWeight(set.weight, infoModal.name, workout.exercises, t, infoModal.bodyweight)}
+                        {' × '}
+                        {set.reps > 0 ? set.reps : '—'}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
               )}
-              {bestModal.date && (
+              {infoModal.date && (
                 <p className="ft-best-weight__date">
                   {t('live.bestWeightDate').replace(
                     '{date}',
-                    format(parseISO(bestModal.date), 'd MMM', {
+                    format(parseISO(infoModal.date), 'd MMM', {
                       locale: locale === 'fr' ? fr : enUS,
                     }),
                   )}

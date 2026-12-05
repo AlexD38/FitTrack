@@ -13,18 +13,24 @@ function isLogged(set) {
   return Number(set.weight) > 0 || Number(set.reps) > 0
 }
 
-/** The exercise entry for `name` in the most recent finished session that logged it, or null. */
-function lastExercise(sessions, name) {
+/** Most recent finished session that logged `name`, with its exercise entry, or null. */
+function lastSessionWith(sessions, name, { excludeSessionId } = {}) {
   if (!name?.trim()) return null
   const key = exerciseKey(name)
-  const past = (sessions ?? []).filter(isPastSession).sort(byMostRecent)
+  const past = (sessions ?? [])
+    .filter((s) => isPastSession(s) && !(excludeSessionId && s.id === excludeSessionId))
+    .sort(byMostRecent)
   for (const session of past) {
-    const ex = (session.exercises ?? []).find(
+    const exercise = (session.exercises ?? []).find(
       (e) => exerciseKey(e.name) === key && (e.sets ?? []).some(isLogged),
     )
-    if (ex) return ex
+    if (exercise) return { session, exercise }
   }
   return null
+}
+
+function lastExercise(sessions, name) {
+  return lastSessionWith(sessions, name)?.exercise ?? null
 }
 
 /** Sets of `name` in the most recent finished session that logged it, or null. */
@@ -33,8 +39,29 @@ export function lastExerciseSets(sessions, name) {
 }
 
 /**
- * Heaviest logged set for `name` across sessions: weight, reps on that set, and date.
- * Skips `excludeSessionId` (the live session) so prefilled sets don't count as history.
+ * What was done on `name` the last time: logged sets, date and bodyweight flag.
+ * Skips `excludeSessionId` (the live session, e.g. one reopened from earlier today).
+ */
+export function lastPerformanceRecord(sessions, name, { excludeSessionId } = {}) {
+  const hit = lastSessionWith(sessions, name, { excludeSessionId })
+  if (!hit) return null
+  const { session, exercise } = hit
+  return {
+    name: exercise.name?.trim() || name.trim(),
+    date: session.date ?? '',
+    bodyweight: exercise.bodyweight,
+    sets: (exercise.sets ?? []).filter(isLogged).map((set) => ({
+      weight: Number(set.weight) || 0,
+      reps: Number(set.reps) || 0,
+      ...(set.rpe != null && set.rpe !== '' ? { rpe: Number(set.rpe) } : {}),
+    })),
+  }
+}
+
+/**
+ * Heaviest logged set for `name` across finished sessions: weight, reps on that set, and date.
+ * Planned / in-progress sessions only hold targets or prefilled values, so they don't count.
+ * Skips `excludeSessionId` (the live session).
  * Ties: more recent date, then higher reps.
  */
 export function bestWeightRecord(sessions, name, { excludeSessionId } = {}) {
@@ -43,6 +70,7 @@ export function bestWeightRecord(sessions, name, { excludeSessionId } = {}) {
   let best = null
   for (const session of sessions ?? []) {
     if (excludeSessionId && session.id === excludeSessionId) continue
+    if (!isPastSession(session)) continue
     for (const ex of session.exercises ?? []) {
       if (exerciseKey(ex.name) !== key) continue
       for (const set of ex.sets ?? []) {

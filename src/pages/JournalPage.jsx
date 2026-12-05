@@ -165,7 +165,7 @@ export function JournalPage({ onOpenSettings, intent }) {
   }
 
   const blankLivePayload = () => ({
-    date: new Date().toISOString().slice(0, 10),
+    date: todayIsoDate(),
     muscles: [],
     notes: '',
     exercises: [{ name: '', sets: [emptySet()] }],

@@ -1,4 +1,5 @@
 import { exerciseLabel, getLibraryExercise } from './exercises'
+import { todayIsoDate } from './sessionStatus'
 
 function ex(id, reps = 10) {
   return { exerciseId: id, reps }
@@ -82,9 +83,8 @@ export const PROGRAM_TEMPLATES = [
 ]
 
 export function templateToSession(template, locale = 'fr') {
-  const today = new Date().toISOString().slice(0, 10)
   return {
-    date: today,
+    date: todayIsoDate(),
     muscles: [...template.muscles],
     notes: '',
     exercises: template.exercises.map((e) => {

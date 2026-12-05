@@ -8,7 +8,7 @@ import { ExercisePicker } from './ExercisePicker'
 import { RpeFlames } from './RpeGauge'
 import { NumberStepper } from './NumberStepper'
 import { emptySet } from '../lib/sets'
-import { bestWeightRecord, withLastPerformance } from '../lib/lastPerformance'
+import { bestWeightRecord, lastPerformanceRecord, withLastPerformance } from '../lib/lastPerformance'
 import { exerciseKey, findLibraryExercise, isBodyweightExercise } from '../lib/exercises'
 import { uiIcons } from '../lib/icons'
 
@@ -66,6 +66,7 @@ export function ExerciseBlock({
   trackDone = false,
   onSetDone,
   onShowBestWeight,
+  onShowLastPerformance,
   liveSessionId,
 }) {
   const { t, locale } = useLocale()
@@ -77,20 +78,21 @@ export function ExerciseBlock({
   const displayName = exercise.name?.trim() || t('journal.exerciseName')
   const emptyName = !exercise.name?.trim()
   const bodyweight = isBodyweightExercise(exercise)
-  const firstWeight = Number(sets[0]?.weight) || 0
-  const firstReps = Number(sets[0]?.reps) || 0
-  const bestRecord = useMemo(() => {
-    if (emptyName) return null
-    const fromHistory = bestWeightRecord(sessions, exercise.name, {
-      excludeSessionId: liveSessionId,
-    })
-    if (fromHistory) return fromHistory
-    if (firstWeight > 0) {
-      return { weight: firstWeight, reps: firstReps, date: '', name: displayName }
-    }
-    return null
-  }, [emptyName, sessions, exercise.name, liveSessionId, firstWeight, firstReps, displayName])
+  // History only: the sets being typed right now are not a record.
+  const bestRecord = useMemo(
+    () =>
+      emptyName ? null : bestWeightRecord(sessions, exercise.name, { excludeSessionId: liveSessionId }),
+    [emptyName, sessions, exercise.name, liveSessionId],
+  )
+  const lastRecord = useMemo(
+    () =>
+      emptyName
+        ? null
+        : lastPerformanceRecord(sessions, exercise.name, { excludeSessionId: liveSessionId }),
+    [emptyName, sessions, exercise.name, liveSessionId],
+  )
   const canShowBest = Boolean(onShowBestWeight) && Boolean(bestRecord)
+  const canShowLast = Boolean(onShowLastPerformance) && Boolean(lastRecord)
   const firstSetPending = trackDone && !sets[0]?.done
   const promptedKeyRef = useRef(null)
 
@@ -182,6 +184,11 @@ export function ExerciseBlock({
 
   const doneCount = trackDone ? sets.filter((s) => s.done).length : 0
   const hasMenu = Boolean(onMoveUp || onMoveDown || onRemove)
+  // Blocks are keyed by index, so an open menu would otherwise stick to the slot, not the exercise.
+  const runMenuAction = (action) => {
+    setMenuOpen(false)
+    action?.()
+  }
 
   return (
     <section className="ft-ex-block ft-ex-block--active">
@@ -221,6 +228,17 @@ export function ExerciseBlock({
             <span>{t('live.bestWeightShow')}</span>
           </button>
         )}
+        {canShowLast && (
+          <button
+            type="button"
+            className="ft-ex-block__best ft-ex-block__best--last"
+            onClick={() => onShowLastPerformance(lastRecord)}
+            title={t('live.lastTitle')}
+          >
+            <FaIcon icon={uiIcons.history} />
+            <span>{t('live.lastShow')}</span>
+          </button>
+        )}
         {hasMenu && (
           <button
             type="button"
@@ -237,13 +255,13 @@ export function ExerciseBlock({
       {hasMenu && menuOpen && (
         <div className="ft-ex-block__menu" role="group" aria-label={t('journal.exerciseActions')}>
           {onMoveUp && (
-            <button type="button" className="ft-ex-block__menu-btn" onClick={onMoveUp}>
+            <button type="button" className="ft-ex-block__menu-btn" onClick={() => runMenuAction(onMoveUp)}>
               <FaIcon icon={uiIcons.arrowUp} />
               {t('journal.moveUp')}
             </button>
           )}
           {onMoveDown && (
-            <button type="button" className="ft-ex-block__menu-btn" onClick={onMoveDown}>
+            <button type="button" className="ft-ex-block__menu-btn" onClick={() => runMenuAction(onMoveDown)}>
               <FaIcon icon={uiIcons.arrowDown} />
               {t('journal.moveDown')}
             </button>
@@ -252,7 +270,7 @@ export function ExerciseBlock({
             <button
               type="button"
               className="ft-ex-block__menu-btn ft-ex-block__menu-btn--danger"
-              onClick={onRemove}
+              onClick={() => runMenuAction(onRemove)}
             >
               <FaIcon icon={uiIcons.trash} />
               {t('common.delete')}
@@ -272,7 +290,7 @@ export function ExerciseBlock({
           <span>{t('common.reps')}</span>
           {trackDone && <span />}
         </div>
-        {canShowBest && bestRecord && (
+        {canShowBest && (
           <button
             type="button"
             className="ft-set-inline__record"
@@ -403,6 +421,7 @@ export function ExerciseListEditor({
   trackDone = false,
   onSetDone,
   onShowBestWeight,
+  onShowLastPerformance,
   liveSessionId,
 }) {
   const { t } = useLocale()
@@ -422,7 +441,8 @@ export function ExerciseListEditor({
   const removeAt = (idx) => {
     if (list.length <= 1) return
     onChange(list.filter((_, i) => i !== idx))
-    if (activeIndex >= list.length - 1) setActiveIndex(Math.max(0, list.length - 2))
+    // Keep the same exercise focused when one above it goes away.
+    if (idx < activeIndex || activeIndex >= list.length - 1) setActiveIndex(Math.max(0, activeIndex - 1))
   }
 
   const addExercise = () => {
@@ -460,6 +480,7 @@ export function ExerciseListEditor({
             trackDone={trackDone}
             onSetDone={handleSetDone}
             onShowBestWeight={onShowBestWeight}
+            onShowLastPerformance={onShowLastPerformance}
             liveSessionId={liveSessionId}
           />
         ))}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { todayIsoDate } from '../lib/sessionStatus'
 import { ExerciseListEditor, createEmptyExercise } from './ExerciseEditor'
 import { musclesFromExerciseNames } from '../lib/exercises'
 import { muscleLabel } from '../lib/i18n'
@@ -43,7 +44,7 @@ function persistPayload(date, notes, exercises, fallbackMuscles) {
 /** Live-editing session form — every change persists immediately (no Save). */
 export function SessionForm({ initial, onChange }) {
   const { locale, t } = useLocale()
-  const [date, setDate] = useState(() => initial?.date ?? new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(() => initial?.date ?? todayIsoDate())
   const [notes, setNotes] = useState(() => initial?.notes ?? '')
   const [exercises, setExercises] = useState(() => hydrateExercises(initial))
   const [muscles, setMuscles] = useState(() => {

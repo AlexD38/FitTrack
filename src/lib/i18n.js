@@ -185,6 +185,8 @@ const STRINGS = {
       bestWeightShow: 'Max',
       bestWeightBanner: 'Record : {weight} × {reps}',
       bestWeightBannerDated: 'Record : {weight} × {reps} ({date})',
+      lastTitle: 'Dernière fois',
+      lastShow: 'Last',
     },
     templates: {
       title: 'Programmes',
@@ -484,6 +486,8 @@ const STRINGS = {
       bestWeightShow: 'Max',
       bestWeightBanner: 'Record: {weight} × {reps}',
       bestWeightBannerDated: 'Record: {weight} × {reps} ({date})',
+      lastTitle: 'Last time',
+      lastShow: 'Last',
     },
     templates: {
       title: 'Programs',

@@ -4,8 +4,16 @@ export const SESSION_STATUS = {
   UPCOMING: 'upcoming',
 }
 
+/** Local calendar date as `yyyy-MM-dd` (toISOString would give the UTC date, off by one around midnight). */
+export function localIsoDate(date = new Date()) {
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
 export function todayIsoDate() {
-  return new Date().toISOString().slice(0, 10)
+  return localIsoDate()
 }
 
 export function normalizeSessionStatus(status) {

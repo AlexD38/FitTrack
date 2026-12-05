@@ -6,6 +6,7 @@ import {
   faCheck,
   faChevronDown,
   faChevronLeft,
+  faClockRotateLeft,
   faDumbbell,
   faEllipsis,
   faExpand,
@@ -63,4 +64,5 @@ export const uiIcons = {
   skip: faForward,
   expand: faExpand,
   more: faEllipsis,
+  history: faClockRotateLeft,
 }

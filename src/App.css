@@ -2974,6 +2974,36 @@
   color: var(--color-ink);
 }
 
+.ft-best-weight__sets {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ft-best-weight__set {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.ft-best-weight__set-num {
+  min-width: 1.1rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-muted);
+}
+
+.ft-best-weight__set-value {
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  color: var(--color-accent-2);
+}
+
 .ft-best-weight__date {
   margin: 0.45rem 0 0;
   font-size: 0.8125rem;
@@ -3912,6 +3942,12 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
   -webkit-tap-highlight-color: transparent;
+}
+
+.ft-ex-block__best--last {
+  border-color: color-mix(in srgb, var(--color-accent-2) 40%, var(--color-border));
+  background: color-mix(in srgb, var(--color-accent-2) 14%, var(--color-surface-solid));
+  color: var(--color-accent-2);
 }
 
 .ft-ex-block__best svg {

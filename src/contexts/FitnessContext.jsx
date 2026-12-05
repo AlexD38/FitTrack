@@ -16,6 +16,7 @@ import {
   SESSION_STATUS,
   findActiveSession,
   sortSessionsByStatus,
+  todayIsoDate,
   withSessionStatus,
 } from '../lib/sessionStatus'
 
@@ -83,7 +84,7 @@ function loadState() {
 
 function cloneSessionPayload(session, dateOverride) {
   return {
-    date: dateOverride ?? new Date().toISOString().slice(0, 10),
+    date: dateOverride ?? todayIsoDate(),
     muscles: [...(session.muscles ?? [])],
     notes: session.notes ?? '',
     status: session.status ?? SESSION_STATUS.PAST,

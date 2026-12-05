@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { todayIsoDate } from '../lib/sessionStatus'
 import { BottomSheet } from './BottomSheet'
 import { Chip } from './Chip'
 import { FaIcon } from './FaIcon'
@@ -66,7 +67,7 @@ export function SettingsMenu({ open, onClose }) {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `fittrack-backup-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `fittrack-backup-${todayIsoDate()}.json`
     a.click()
     URL.revokeObjectURL(url)
     setDataMsg(t('data.exportOk'))
