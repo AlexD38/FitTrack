@@ -6,7 +6,7 @@ import { getMuscleColor } from '../lib/muscles'
 import { useLocale } from '../contexts/LocaleContext'
 import { FaIcon } from './FaIcon'
 import { uiIcons } from '../lib/icons'
-import { normalizeSessionStatus, statusTagKey } from '../lib/sessionStatus'
+import { loggedSessionView, normalizeSessionStatus, statusTagKey } from '../lib/sessionStatus'
 import { formatDuration } from '../lib/duration'
 
 const MAX_MUSCLE_CHIPS = 3
@@ -15,7 +15,8 @@ export function SessionCard({ session, pinned = false, onOpen, onReplay, onDelet
   const { locale, t } = useLocale()
   const dateLocale = locale === 'fr' ? fr : enUS
   const dateStr = format(parseISO(session.date), 'EEE d MMM', { locale: dateLocale })
-  const vol = sessionVolume(session)
+  // In progress: only checked sets, not the prefilled plan.
+  const vol = sessionVolume(loggedSessionView(session))
   const exCount = session.exercises?.length ?? 0
   const muscles = session.muscles ?? []
   const status = normalizeSessionStatus(session.status)

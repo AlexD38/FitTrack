@@ -90,9 +90,27 @@ export function reopenPayload(session) {
   }
 }
 
-/** Past + in-progress — for dashboard stats (excludes upcoming). */
+/**
+ * What a session has really logged so far. An in-progress session holds prefilled targets,
+ * so only its checked (✓) sets count; past sessions are returned as-is.
+ */
+export function loggedSessionView(session) {
+  if (!isActiveSession(session)) return session
+  const exercises = (session.exercises ?? [])
+    .map((ex) => ({ ...ex, sets: (ex.sets ?? []).filter((set) => set.done) }))
+    .filter((ex) => ex.sets.length > 0)
+  return { ...session, exercises }
+}
+
+/**
+ * Past + in-progress — for dashboard stats (excludes upcoming).
+ * In-progress sessions only bring their checked sets, and count once at least one is checked.
+ */
 export function statsSessionsOnly(sessions) {
-  return (sessions ?? []).filter((s) => !isUpcomingSession(s))
+  return (sessions ?? [])
+    .filter((s) => !isUpcomingSession(s))
+    .map(loggedSessionView)
+    .filter((s) => !isActiveSession(s) || s.exercises.length > 0)
 }
 
 export function findActiveSession(sessions) {
