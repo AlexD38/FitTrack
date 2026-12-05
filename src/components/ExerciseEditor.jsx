@@ -11,20 +11,26 @@ import { emptySet } from '../lib/sets'
 import { bestWeightRecord, lastPerformanceRecord, withLastPerformance } from '../lib/lastPerformance'
 import { exerciseKey, findLibraryExercise, isBodyweightExercise } from '../lib/exercises'
 import { uiIcons } from '../lib/icons'
+import { estimateOneRepMax, exerciseHistory, exerciseRecords, suggestNextLoad } from '../lib/coach'
+import { formatNumber } from '../lib/format'
+import { formatRestTime } from './RestTimer'
+import { PlateCalculatorSheet } from './PlateCalculatorSheet'
+import { ExerciseDetailSheet } from './ExerciseDetailSheet'
 
 const WEIGHT_STEP = 2.5
 const WEIGHT_MAX = 500
 const REPS_MAX = 100
+const REST_CHOICES = [45, 60, 90, 120, 150, 180, 240]
 
 export function createEmptyExercise() {
   return { name: '', sets: [emptySet()] }
 }
 
-/** `PDC`, `PDC +10 kg` or `80 kg`. */
-function formatSetWeight(weight, bodyweight, t) {
-  const w = Number(weight) || 0
+/** `PDC`, `PDC +10 kg` or `80 kg` (`77,5` in French). */
+function formatSetWeight(weight, bodyweight, t, locale = 'fr') {
+  const w = formatNumber(Number(weight) || 0, locale)
   if (!bodyweight) return `${w} ${t('common.kg')}`
-  return w > 0 ? `${t('journal.bodyweight')} +${w} ${t('common.kg')}` : t('journal.bodyweight')
+  return Number(weight) > 0 ? `${t('journal.bodyweight')} +${w} ${t('common.kg')}` : t('journal.bodyweight')
 }
 
 function summarySample(sets) {
@@ -34,13 +40,13 @@ function summarySample(sets) {
 }
 
 /** Glanceable set summary: `3× 80 kg · 8 reps` (RPE is shown alongside as flames). */
-export function formatSetSummary(sets, t, bodyweight = false) {
+export function formatSetSummary(sets, t, bodyweight = false, locale = 'fr') {
   const list = sets?.length ? sets : []
   if (!list.length) return `0 ${t('common.sets')}`
   const sample = summarySample(list)
   const weight = sample?.weight === '' || sample?.weight == null ? 0 : sample.weight
   const reps = sample?.reps === '' || sample?.reps == null ? '—' : sample.reps
-  return `${list.length}× ${formatSetWeight(weight, bodyweight, t)} · ${reps} ${t('common.reps')}`
+  return `${list.length}× ${formatSetWeight(weight, bodyweight, t, locale)} · ${reps} ${t('common.reps')}`
 }
 
 function carryForwardSet(sets) {
@@ -67,10 +73,19 @@ export function ExerciseBlock({
   onSetDone,
   onShowBestWeight,
   onShowLastPerformance,
+  onRecord,
   liveSessionId,
+  superset = null,
+  onLinkNext,
+  onUnlink,
+  restSeconds,
+  onSetRest,
 }) {
   const { t, locale } = useLocale()
   const { sessions } = useFitness()
+  const [platesFor, setPlatesFor] = useState(null)
+  const [detailOpen, setDetailOpen] = useState(false)
+  const [restPickerOpen, setRestPickerOpen] = useState(false)
   // Names can't be typed, so a freshly added (unnamed) exercise opens the list straight away.
   const [nameOpen, setNameOpen] = useState(() => !collapsed && !exercise.name?.trim())
   const [menuOpen, setMenuOpen] = useState(false)
@@ -90,6 +105,17 @@ export function ExerciseBlock({
         ? null
         : lastPerformanceRecord(sessions, exercise.name, { excludeSessionId: liveSessionId }),
     [emptyName, sessions, exercise.name, liveSessionId],
+  )
+  const historyRecords = useMemo(
+    () => (emptyName || !trackDone ? null : exerciseRecords(exerciseHistory(sessions, exercise.name))),
+    [emptyName, trackDone, sessions, exercise.name],
+  )
+  const suggestion = useMemo(
+    () =>
+      emptyName || !trackDone
+        ? null
+        : suggestNextLoad(sessions, exercise.name, { excludeSessionId: liveSessionId }),
+    [emptyName, trackDone, sessions, exercise.name, liveSessionId],
   )
   const canShowBest = Boolean(onShowBestWeight) && Boolean(bestRecord)
   const canShowLast = Boolean(onShowLastPerformance) && Boolean(lastRecord)
@@ -140,11 +166,45 @@ export function ExerciseBlock({
     onChange({ ...exercise, sets: nextSets })
   }
 
+  /** A checked set that beats history and this session's earlier sets is a record. */
+  const detectRecord = (idx) => {
+    if (!historyRecords || !onRecord) return
+    const set = sets[idx]
+    const weight = Number(set.weight) || 0
+    const reps = Number(set.reps) || 0
+    if (weight <= 0 || reps <= 0) return
+    const earlier = sets.filter((s, i) => i !== idx && s.done)
+    const sessionMaxWeight = Math.max(0, ...earlier.map((s) => Number(s.weight) || 0))
+    const sessionMaxE1rm = Math.max(0, ...earlier.map((s) => estimateOneRepMax(s.weight, s.reps)))
+    const prevWeight = historyRecords.weight?.value ?? 0
+    const prevE1rm = historyRecords.e1rm?.value ?? 0
+    // First time on this exercise: every set would be a "record", so stay quiet.
+    if (!prevWeight) return
+    const e1rm = estimateOneRepMax(weight, reps)
+    if (weight > prevWeight && weight > sessionMaxWeight) {
+      onRecord({ kind: 'weight', name: exercise.name.trim(), weight, reps, previous: prevWeight, bodyweight })
+    } else if (!bodyweight && e1rm > prevE1rm && e1rm > sessionMaxE1rm && prevE1rm > 0) {
+      onRecord({ kind: 'e1rm', name: exercise.name.trim(), weight, reps, e1rm, previous: prevE1rm, bodyweight })
+    }
+  }
+
   const toggleDone = (idx) => {
     const nowDone = !sets[idx].done
     const nextSets = sets.map((s, i) => (i === idx ? { ...s, done: nowDone } : s))
-    onChange({ ...exercise, sets: nextSets })
-    if (nowDone) onSetDone?.()
+    const updated = { ...exercise, sets: nextSets }
+    onChange(updated)
+    if (nowDone) {
+      detectRecord(idx)
+      onSetDone?.(updated)
+    }
+  }
+
+  const applySuggestion = () => {
+    if (!suggestion) return
+    onChange({
+      ...exercise,
+      sets: sets.map((s) => (s.done ? s : { ...s, weight: suggestion.weight, reps: suggestion.reps })),
+    })
   }
 
   const addSet = () => {
@@ -156,18 +216,25 @@ export function ExerciseBlock({
     onChange({ ...exercise, sets: sets.filter((_, i) => i !== idx) })
   }
 
+  const supersetClass = superset ? ` ft-ex-block--superset ft-ex-block--superset-${superset.position}` : ''
+
   if (collapsed) {
     const doneCount = trackDone ? sets.filter((s) => s.done).length : 0
     const allDone = trackDone && doneCount === sets.length
     return (
-      <section className={`ft-ex-block ft-ex-block--collapsed${allDone ? ' ft-ex-block--complete' : ''}`}>
+      <section
+        className={`ft-ex-block ft-ex-block--collapsed${allDone ? ' ft-ex-block--complete' : ''}${supersetClass}`}
+      >
         <button type="button" className="ft-ex-block__collapsed" onClick={onExpand}>
           <span className="ft-ex-block__collapsed-text">
+            {superset?.position === 'first' && (
+              <span className="ft-ex-block__superset-tag">{t('superset.label')}</span>
+            )}
             <span className={`ft-ex-block__name-text${emptyName ? ' ft-ex-block__name--empty' : ''}`}>
               {displayName}
             </span>
             <span className="ft-ex-block__summary-line">
-              <span className="ft-ex-block__summary">{formatSetSummary(sets, t, bodyweight)}</span>
+              <span className="ft-ex-block__summary">{formatSetSummary(sets, t, bodyweight, locale)}</span>
               <RpeFlames value={summarySample(sets)?.rpe ?? 5} readOnly />
             </span>
           </span>
@@ -183,15 +250,32 @@ export function ExerciseBlock({
   }
 
   const doneCount = trackDone ? sets.filter((s) => s.done).length : 0
-  const hasMenu = Boolean(onMoveUp || onMoveDown || onRemove)
+  // Plates only make sense on a bar (custom names may be one too).
+  const libEntry = findLibraryExercise(exercise.name)
+  const canPlates = trackDone && !bodyweight && !emptyName && (!libEntry || libEntry.equipment === 'barbell')
+  const canRest = trackDone && Boolean(onSetRest) && !emptyName
+  const hasMenu = Boolean(
+    onMoveUp || onMoveDown || onRemove || onLinkNext || onUnlink || canPlates || canRest || !emptyName,
+  )
+  const firstPending = sets.find((s) => !s.done) ?? sets[sets.length - 1]
+  const noneDone = !sets.some((s) => s.done)
+  const suggestionDiffers =
+    suggestion &&
+    sets.some((s) => !s.done && (Number(s.weight) !== suggestion.weight || Number(s.reps) !== suggestion.reps))
   // Blocks are keyed by index, so an open menu would otherwise stick to the slot, not the exercise.
   const runMenuAction = (action) => {
     setMenuOpen(false)
+    setRestPickerOpen(false)
     action?.()
   }
 
   return (
-    <section className="ft-ex-block ft-ex-block--active">
+    <section className={`ft-ex-block ft-ex-block--active${supersetClass}`}>
+      {superset && (
+        <p className="ft-ex-block__superset-tag ft-ex-block__superset-tag--active">
+          {t('superset.label')} · {superset.index + 1}/{superset.size}
+        </p>
+      )}
       <header className="ft-ex-block__head">
         <button
           type="button"
@@ -208,37 +292,6 @@ export function ExerciseBlock({
               : `${sets.length} ${t('common.sets')}`}
           </span>
         </button>
-        <button
-          type="button"
-          className={`ft-ex-block__bw${bodyweight ? ' ft-ex-block__bw--on' : ''}`}
-          onClick={toggleBodyweight}
-          aria-pressed={bodyweight}
-          title={t('journal.bodyweightHint')}
-        >
-          {t('journal.bodyweight')}
-        </button>
-        {canShowBest && (
-          <button
-            type="button"
-            className="ft-ex-block__best"
-            onClick={() => onShowBestWeight(exercise.name, bestRecord)}
-            title={t('live.bestWeightTitle')}
-          >
-            <FaIcon icon={uiIcons.weightHanging} />
-            <span>{t('live.bestWeightShow')}</span>
-          </button>
-        )}
-        {canShowLast && (
-          <button
-            type="button"
-            className="ft-ex-block__best ft-ex-block__best--last"
-            onClick={() => onShowLastPerformance(lastRecord)}
-            title={t('live.lastTitle')}
-          >
-            <FaIcon icon={uiIcons.history} />
-            <span>{t('live.lastShow')}</span>
-          </button>
-        )}
         {hasMenu && (
           <button
             type="button"
@@ -252,8 +305,110 @@ export function ExerciseBlock({
         )}
       </header>
 
+      <div className="ft-ex-block__tools">
+          <button
+            type="button"
+            className={`ft-ex-block__bw${bodyweight ? ' ft-ex-block__bw--on' : ''}`}
+            onClick={toggleBodyweight}
+            aria-pressed={bodyweight}
+            title={t('journal.bodyweightHint')}
+          >
+            {t('journal.bodyweight')}
+          </button>
+          {canShowBest && (
+            <button
+              type="button"
+              className="ft-ex-block__best"
+              onClick={() => onShowBestWeight(exercise.name, bestRecord)}
+              title={t('live.bestWeightTitle')}
+            >
+              <FaIcon icon={uiIcons.weightHanging} />
+              <span>{t('live.bestWeightShow')}</span>
+            </button>
+          )}
+          {canShowLast && (
+            <button
+              type="button"
+              className="ft-ex-block__best ft-ex-block__best--last"
+              onClick={() => onShowLastPerformance(lastRecord)}
+              title={t('live.lastTitle')}
+            >
+              <FaIcon icon={uiIcons.history} />
+              <span>{t('live.lastShow')}</span>
+            </button>
+          )}
+      </div>
+
       {hasMenu && menuOpen && (
         <div className="ft-ex-block__menu" role="group" aria-label={t('journal.exerciseActions')}>
+          {!emptyName && (
+            <button type="button" className="ft-ex-block__menu-btn" onClick={() => runMenuAction(() => setDetailOpen(true))}>
+              <FaIcon icon={uiIcons.chart} />
+              {t('exerciseDetail.open')}
+            </button>
+          )}
+          {canPlates && (
+            <button
+              type="button"
+              className="ft-ex-block__menu-btn"
+              onClick={() => runMenuAction(() => setPlatesFor(Number(firstPending?.weight) || 20))}
+            >
+              <FaIcon icon={uiIcons.plates} />
+              {t('plates.title')}
+            </button>
+          )}
+          {canRest && (
+            <button
+              type="button"
+              className="ft-ex-block__menu-btn"
+              onClick={() => setRestPickerOpen((v) => !v)}
+              aria-expanded={restPickerOpen}
+            >
+              <FaIcon icon={uiIcons.timer} />
+              {t('rest.perExercise').replace('{time}', formatRestTime(restSeconds?.value ?? 90))}
+              {restSeconds?.custom ? '' : ` (${t('rest.default')})`}
+            </button>
+          )}
+          {canRest && restPickerOpen && (
+            <div className="ft-ex-block__rest-picker" role="radiogroup" aria-label={t('rest.title')}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!restSeconds?.custom}
+                className={`ft-chip${!restSeconds?.custom ? ' ft-chip--active' : ''}`}
+                onClick={() => runMenuAction(() => onSetRest(exercise.name, null))}
+              >
+                {t('rest.default')}
+              </button>
+              {REST_CHOICES.map((sec) => {
+                const on = restSeconds?.custom && restSeconds.value === sec
+                return (
+                  <button
+                    key={sec}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    className={`ft-chip${on ? ' ft-chip--active' : ''}`}
+                    onClick={() => runMenuAction(() => onSetRest(exercise.name, sec))}
+                  >
+                    {formatRestTime(sec)}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+          {onLinkNext && (
+            <button type="button" className="ft-ex-block__menu-btn" onClick={() => runMenuAction(onLinkNext)}>
+              <FaIcon icon={uiIcons.link} />
+              {t('superset.link')}
+            </button>
+          )}
+          {onUnlink && (
+            <button type="button" className="ft-ex-block__menu-btn" onClick={() => runMenuAction(onUnlink)}>
+              <FaIcon icon={uiIcons.unlink} />
+              {t('superset.unlink')}
+            </button>
+          )}
           {onMoveUp && (
             <button type="button" className="ft-ex-block__menu-btn" onClick={() => runMenuAction(onMoveUp)}>
               <FaIcon icon={uiIcons.arrowUp} />
@@ -300,7 +455,7 @@ export function ExerciseBlock({
               ? t('live.bestWeightBannerDated')
               : t('live.bestWeightBanner')
             )
-              .replace('{weight}', formatSetWeight(bestRecord.weight, bodyweight, t))
+              .replace('{weight}', formatSetWeight(bestRecord.weight, bodyweight, t, locale))
               .replace('{reps}', bestRecord.reps > 0 ? bestRecord.reps : '—')
               .replace(
                 '{date}',
@@ -311,6 +466,29 @@ export function ExerciseBlock({
                   : '',
               )}
           </button>
+        )}
+        {trackDone && suggestion && noneDone && (
+          <div className={`ft-set-inline__suggest ft-set-inline__suggest--${suggestion.kind}`}>
+            <span className="ft-set-inline__suggest-text">
+              <span className="ft-set-inline__suggest-label">{t(`coach.${suggestion.kind}`)}</span>
+              <strong>
+                {formatSetWeight(suggestion.weight, bodyweight, t, locale)} × {suggestion.reps}
+              </strong>
+              <span className="ft-set-inline__suggest-why">
+                {t('coach.from')
+                  .replace('{weight}', formatSetWeight(suggestion.from.weight, bodyweight, t, locale))
+                  .replace('{reps}', suggestion.from.reps)}
+                {suggestion.from.rpe != null ? ` · ${t('rpe.label')} ${formatNumber(suggestion.from.rpe, locale)}` : ''}
+              </span>
+            </span>
+            {suggestionDiffers ? (
+              <button type="button" className="ft-set-inline__suggest-apply" onClick={applySuggestion}>
+                {t('coach.apply')}
+              </button>
+            ) : (
+              <FaIcon icon={uiIcons.check} className="ft-set-inline__suggest-ok" />
+            )}
+          </div>
         )}
         {sets.map((set, i) => {
           const weight = set.weight === '' || set.weight == null ? 0 : Number(set.weight) || 0
@@ -405,13 +583,51 @@ export function ExerciseBlock({
         value={exercise.name ?? ''}
         onPick={updateName}
       />
+      <PlateCalculatorSheet
+        open={platesFor != null}
+        onClose={() => setPlatesFor(null)}
+        initialWeight={platesFor ?? 20}
+      />
+      {!emptyName && (
+        <ExerciseDetailSheet open={detailOpen} onClose={() => setDetailOpen(false)} name={exercise.name.trim()} />
+      )}
     </section>
   )
 }
 
 /**
+ * Superset ids only hold on contiguous runs of 2+ exercises; anything else
+ * (after a move or a delete) is dropped so groups never jump around the list.
+ */
+function normalizeSupersets(list) {
+  return list.map((ex, i) => {
+    if (!ex.supersetId) return ex
+    const linked = list[i - 1]?.supersetId === ex.supersetId || list[i + 1]?.supersetId === ex.supersetId
+    if (linked) return ex
+    const rest = { ...ex }
+    delete rest.supersetId
+    return rest
+  })
+}
+
+/** [start, end] indexes of the superset run containing `idx`, or null. */
+function supersetRange(list, idx) {
+  const id = list[idx]?.supersetId
+  if (!id) return null
+  let start = idx
+  let end = idx
+  while (start > 0 && list[start - 1]?.supersetId === id) start -= 1
+  while (end < list.length - 1 && list[end + 1]?.supersetId === id) end += 1
+  return end > start ? [start, end] : null
+}
+
+const hasPending = (ex) => (ex?.sets ?? []).some((s) => !s.done)
+
+/**
  * Inline exercise list shared by live workout + journal detail.
  * `focusMode` collapses inactive exercises so the current one stays primary.
+ * Live (`trackDone`): checking a set moves on by itself — through a superset round,
+ * then to the next unfinished exercise — and asks for rest only between rounds.
  */
 export function ExerciseListEditor({
   exercises,
@@ -422,7 +638,10 @@ export function ExerciseListEditor({
   onSetDone,
   onShowBestWeight,
   onShowLastPerformance,
+  onRecord,
   liveSessionId,
+  restFor,
+  onSetRest,
 }) {
   const { t } = useLocale()
   const list = exercises?.length ? exercises : [createEmptyExercise()]
@@ -434,24 +653,91 @@ export function ExerciseListEditor({
     }
   }, [list.length, activeIndex])
 
+  const commit = (next) => onChange(normalizeSupersets(next))
+
   const updateAt = (idx, updated) => {
-    onChange(list.map((ex, i) => (i === idx ? updated : ex)))
+    commit(list.map((ex, i) => (i === idx ? updated : ex)))
   }
 
   const removeAt = (idx) => {
     if (list.length <= 1) return
-    onChange(list.filter((_, i) => i !== idx))
+    commit(list.filter((_, i) => i !== idx))
     // Keep the same exercise focused when one above it goes away.
     if (idx < activeIndex || activeIndex >= list.length - 1) setActiveIndex(Math.max(0, activeIndex - 1))
   }
 
   const addExercise = () => {
     const next = [...list, createEmptyExercise()]
-    onChange(next)
+    commit(next)
     setActiveIndex(next.length - 1)
   }
 
-  const handleSetDone = () => onSetDone?.()
+  const linkWithNext = (idx) => {
+    const next = list[idx + 1]
+    if (!next) return
+    const id = list[idx].supersetId ?? next.supersetId ?? `ss-${Date.now().toString(36)}`
+    const oldNextId = next.supersetId
+    commit(
+      list.map((ex, i) => {
+        if (i === idx || i === idx + 1) return { ...ex, supersetId: id }
+        // Linking into another group merges both groups.
+        if (oldNextId && ex.supersetId === oldNextId) return { ...ex, supersetId: id }
+        return ex
+      }),
+    )
+  }
+
+  const unlink = (idx) => {
+    const range = supersetRange(list, idx)
+    if (!range) return
+    const [start, end] = range
+    const fresh = `ss-${Date.now().toString(36)}`
+    commit(
+      list.map((ex, i) => {
+        if (i === idx) {
+          const rest = { ...ex }
+          delete rest.supersetId
+          return rest
+        }
+        // Exercises below the removed one form their own group (if still 2+).
+        if (i > idx && i <= end && idx > start) return { ...ex, supersetId: fresh }
+        return ex
+      }),
+    )
+  }
+
+  const handleSetDone = (idx, updated) => {
+    const next = list.map((ex, i) => (i === idx ? updated : ex))
+    const range = supersetRange(next, idx)
+    if (range && focusMode) {
+      const [start, end] = range
+      // Mid-round: go straight to the next exercise of the superset, no rest.
+      for (let i = idx + 1; i <= end; i += 1) {
+        if (hasPending(next[i])) {
+          setActiveIndex(i)
+          return
+        }
+      }
+      onSetDone?.(updated)
+      // Round over: back to the first exercise of the group that still has sets.
+      for (let i = start; i <= end; i += 1) {
+        if (hasPending(next[i])) {
+          setActiveIndex(i)
+          return
+        }
+      }
+      const after = next.findIndex((ex, i) => i > end && hasPending(ex))
+      if (after >= 0) setActiveIndex(after)
+      return
+    }
+    onSetDone?.(updated)
+    if (focusMode && !hasPending(updated)) {
+      const after = next.findIndex((ex, i) => i > idx && hasPending(ex))
+      const before = next.findIndex((ex) => ex.name?.trim() && hasPending(ex))
+      const target = after >= 0 ? after : before
+      if (target >= 0) setActiveIndex(target)
+    }
+  }
 
   const moveAt = (idx, dir) => {
     const target = idx + dir
@@ -459,31 +745,49 @@ export function ExerciseListEditor({
     const next = [...list]
     const [item] = next.splice(idx, 1)
     next.splice(target, 0, item)
-    onChange(next)
+    commit(next)
     setActiveIndex(target)
+  }
+
+  const supersetInfo = (idx) => {
+    const range = supersetRange(list, idx)
+    if (!range) return null
+    const [start, end] = range
+    const position = idx === start ? 'first' : idx === end ? 'last' : 'middle'
+    return { position, index: idx - start, size: end - start + 1 }
   }
 
   return (
     <div className="ft-ex-list">
       <div className="ft-ex-list__blocks">
-        {list.map((ex, i) => (
-          <ExerciseBlock
-            key={i}
-            exercise={ex}
-            onChange={(updated) => updateAt(i, updated)}
-            onRemove={list.length > 1 ? () => removeAt(i) : undefined}
-            collapsed={focusMode && list.length > 1 && i !== activeIndex}
-            onExpand={() => setActiveIndex(i)}
-            onStartRest={onStartRest}
-            onMoveUp={list.length > 1 && i > 0 ? () => moveAt(i, -1) : undefined}
-            onMoveDown={list.length > 1 && i < list.length - 1 ? () => moveAt(i, 1) : undefined}
-            trackDone={trackDone}
-            onSetDone={handleSetDone}
-            onShowBestWeight={onShowBestWeight}
-            onShowLastPerformance={onShowLastPerformance}
-            liveSessionId={liveSessionId}
-          />
-        ))}
+        {list.map((ex, i) => {
+          const superset = supersetInfo(i)
+          const canLink = trackDone && i < list.length - 1 && !(superset && superset.position !== 'last')
+          return (
+            <ExerciseBlock
+              key={i}
+              exercise={ex}
+              onChange={(updated) => updateAt(i, updated)}
+              onRemove={list.length > 1 ? () => removeAt(i) : undefined}
+              collapsed={focusMode && list.length > 1 && i !== activeIndex}
+              onExpand={() => setActiveIndex(i)}
+              onStartRest={onStartRest}
+              onMoveUp={list.length > 1 && i > 0 ? () => moveAt(i, -1) : undefined}
+              onMoveDown={list.length > 1 && i < list.length - 1 ? () => moveAt(i, 1) : undefined}
+              trackDone={trackDone}
+              onSetDone={(updated) => handleSetDone(i, updated)}
+              onShowBestWeight={onShowBestWeight}
+              onShowLastPerformance={onShowLastPerformance}
+              onRecord={onRecord}
+              liveSessionId={liveSessionId}
+              superset={superset}
+              onLinkNext={canLink ? () => linkWithNext(i) : undefined}
+              onUnlink={trackDone && superset ? () => unlink(i) : undefined}
+              restSeconds={restFor ? restFor(ex) : undefined}
+              onSetRest={onSetRest}
+            />
+          )
+        })}
       </div>
 
       <button type="button" className="ft-btn ft-btn--secondary ft-ex-list__add" onClick={addExercise}>

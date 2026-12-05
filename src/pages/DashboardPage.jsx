@@ -4,12 +4,15 @@ import { PageHeader } from '../components/PageHeader'
 import { SettingsButton } from '../components/SettingsMenu'
 import { EmptyState } from '../components/EmptyState'
 import { VolumeChart } from '../components/charts/VolumeChart'
-import { ExerciseProgressChart } from '../components/charts/ExerciseProgressChart'
+import { ExerciseDetailSheet } from '../components/ExerciseDetailSheet'
 import { Sparkline } from '../components/charts/Sparkline'
 import { TOUR_KEY } from '../components/OnboardingTour'
 import { useFitness } from '../contexts/FitnessContext'
 import { useLocale } from '../contexts/LocaleContext'
-import { exerciseProgressSeries, weightSeries } from '../lib/stats'
+import { weightSeries } from '../lib/stats'
+import { exerciseHistory, exerciseRecords, weeklyMuscleSets } from '../lib/coach'
+import { MUSCLE_GROUPS } from '../lib/muscles'
+import { muscleLabel } from '../lib/i18n'
 import { exerciseTrends, percentChange, recentRecords, weeklyBuckets } from '../lib/progress'
 import { findActiveSession, statsSessionsOnly } from '../lib/sessionStatus'
 import { FaIcon } from '../components/FaIcon'
@@ -57,7 +60,7 @@ export function DashboardPage({ onOpenSettings, onGoJournal, onGoWeight }) {
   const statsSessions = useMemo(() => statsSessionsOnly(sessions), [sessions])
   const activeSession = useMemo(() => findActiveSession(sessions), [sessions])
   const isFresh = statsSessions.length === 0
-  const [openExercise, setOpenExercise] = useState(null)
+  const [detailName, setDetailName] = useState(null)
   const [showOnboarding, setShowOnboarding] = useState(() => {
     try {
       // Skip tip banner if the 3-screen tour already covered first-run guidance
@@ -106,6 +109,13 @@ export function DashboardPage({ onOpenSettings, onGoJournal, onGoWeight }) {
         : 'bad'
 
   const goalEntries = Object.entries(settings.exerciseGoals ?? {})
+  const muscleSets = useMemo(() => weeklyMuscleSets(sessions), [sessions])
+  const muscleRows = MUSCLE_GROUPS.map((m) => ({
+    ...m,
+    current: muscleSets.current[m.id] ?? 0,
+    previous: muscleSets.previous[m.id] ?? 0,
+  })).filter((m) => m.current > 0 || m.previous > 0)
+  const muscleMax = Math.max(1, ...muscleRows.map((m) => Math.max(m.current, m.previous)))
 
   const valueText = (trend, value) => {
     if (trend.metric === 'reps') return `${nf.format(value)} ${t('common.reps')}`
@@ -213,15 +223,14 @@ export function DashboardPage({ onOpenSettings, onGoJournal, onGoWeight }) {
             ) : (
               <ul className="ft-trend-list">
                 {trends.map((trend) => {
-                  const open = openExercise === trend.key
                   const deltaUnit = trend.metric === 'reps' ? ` ${t('common.reps')}` : ' kg'
                   return (
-                    <li key={trend.key} className={`ft-trend${open ? ' ft-trend--open' : ''}`}>
+                    <li key={trend.key} className="ft-trend">
                       <button
                         type="button"
                         className="ft-trend__row"
-                        onClick={() => setOpenExercise(open ? null : trend.key)}
-                        aria-expanded={open}
+                        onClick={() => setDetailName(trend.name)}
+                        aria-haspopup="dialog"
                       >
                         <span className="ft-trend__text">
                           <span className="ft-trend__name">{trend.name}</span>
@@ -238,17 +247,43 @@ export function DashboardPage({ onOpenSettings, onGoJournal, onGoWeight }) {
                           {trend.delta ? `${signed(trend.delta, nf)}${deltaUnit}` : '='}
                         </Delta>
                       </button>
-                      {open && (
-                        <div className="ft-trend__detail">
-                          <ExerciseProgressChart
-                            data={trend.series.map((p) => ({ date: p.date, weight: p.value }))}
-                            unit={trend.metric === 'reps' ? t('common.reps') : 'kg'}
-                          />
-                        </div>
-                      )}
                     </li>
                   )
                 })}
+              </ul>
+            )}
+          </section>
+
+          <section className="ft-section ft-glass ft-glass--pad">
+            <div className="ft-dash-head">
+              <div>
+                <h2 className="ft-section__title">{t('dashboard.muscleSets')}</h2>
+                <p className="ft-dash-head__sub">{t('dashboard.muscleSetsHint')}</p>
+              </div>
+            </div>
+            {muscleRows.length === 0 ? (
+              <EmptyState message={t('dashboard.noMuscleSets')} />
+            ) : (
+              <ul className="ft-muscle-sets">
+                {muscleRows.map((m) => (
+                  <li key={m.id} className="ft-muscle-sets__row">
+                    <span className="ft-muscle-sets__name">{muscleLabel(locale, m.id)}</span>
+                    <span className="ft-muscle-sets__track" aria-hidden="true">
+                      <span
+                        className="ft-muscle-sets__prev"
+                        style={{ width: `${(m.previous / muscleMax) * 100}%` }}
+                      />
+                      <span
+                        className="ft-muscle-sets__fill"
+                        style={{ width: `${(m.current / muscleMax) * 100}%`, background: m.color }}
+                      />
+                    </span>
+                    <span className="ft-muscle-sets__count">
+                      {m.current}
+                      <span className="ft-muscle-sets__was"> / {m.previous}</span>
+                    </span>
+                  </li>
+                ))}
               </ul>
             )}
           </section>
@@ -259,27 +294,33 @@ export function DashboardPage({ onOpenSettings, onGoJournal, onGoWeight }) {
                 <h2 className="ft-section__title">{t('dashboard.forceGoals')}</h2>
               </div>
               {goalEntries.map(([name, target]) => {
-                const series = exerciseProgressSeries(statsSessions, name)
-                const max = series.length ? Math.max(...series.map((p) => p.weight)) : 0
+                const max = exerciseRecords(exerciseHistory(sessions, name)).weight?.value ?? 0
                 const pct = target ? Math.min(100, Math.round((max / target) * 100)) : 0
                 return (
-                  <div key={name} className="ft-force-goal">
+                  <button
+                    key={name}
+                    type="button"
+                    className="ft-force-goal ft-force-goal--button"
+                    onClick={() => setDetailName(name)}
+                  >
                     <div className="ft-force-goal__head">
                       <span>{name}</span>
                       <span>
-                        {max}/{target} kg
+                        {nf.format(max)} / {nf.format(target)} kg
                       </span>
                     </div>
                     <div className="ft-force-goal__bar">
                       <div className="ft-force-goal__fill" style={{ width: `${pct}%` }} />
                     </div>
-                  </div>
+                  </button>
                 )
               })}
             </section>
           )}
         </>
       )}
+
+      <ExerciseDetailSheet open={Boolean(detailName)} onClose={() => setDetailName(null)} name={detailName ?? ''} />
 
       <section className="ft-section ft-glass ft-glass--pad">
         <div className="ft-dash-head">

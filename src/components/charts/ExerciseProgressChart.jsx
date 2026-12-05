@@ -20,7 +20,7 @@ export function ExerciseProgressChart({ data, unit = 'kg' }) {
   return (
     <div className="ft-chart-wrap">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={formatted} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
+        <LineChart data={formatted} margin={{ top: 8, right: 8, left: 4, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
           <XAxis dataKey="label" tick={{ fill: 'var(--color-ink-muted)', fontSize: 11 }} />
           <YAxis

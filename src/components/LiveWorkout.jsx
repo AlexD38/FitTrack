@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { createPortal, flushSync } from 'react-dom'
 import { format, parseISO } from 'date-fns'
 import { fr, enUS } from 'date-fns/locale'
 import { useFitness } from '../contexts/FitnessContext'
@@ -13,6 +13,7 @@ import { SESSION_STATUS, todayIsoDate } from '../lib/sessionStatus'
 import { durationBetween, formatDuration } from '../lib/duration'
 import { lockBodyScroll, unlockBodyScroll } from '../lib/bodyScrollLock'
 import { uiIcons } from '../lib/icons'
+import { formatNumber } from '../lib/format'
 
 const RPE_HINT_KEY = 'ft-rpe-hint-seen'
 
@@ -25,6 +26,7 @@ function buildLiveState(payload) {
     exercises: (payload.exercises ?? []).map((ex) => ({
       name: ex.name,
       ...(typeof ex.bodyweight === 'boolean' ? { bodyweight: ex.bodyweight } : {}),
+      ...(ex.supersetId ? { supersetId: ex.supersetId } : {}),
       sets: (ex.sets ?? []).map((s) => ({
         weight: s.weight === '' || s.weight == null ? 0 : s.weight,
         reps: s.reps ?? '',
@@ -53,6 +55,7 @@ function toPersistPayload(workout, { requireSets }) {
     .map((ex) => ({
       name: ex.name.trim(),
       ...(typeof ex.bodyweight === 'boolean' ? { bodyweight: ex.bodyweight } : {}),
+      ...(ex.supersetId ? { supersetId: ex.supersetId } : {}),
       sets: requireSets
         ? normalizeSetsForSave(ex.sets)
         : (ex.sets ?? []).map((s) => ({
@@ -74,27 +77,31 @@ function toPersistPayload(workout, { requireSets }) {
   }
 }
 
-function formatHintWeight(weight, exerciseName, exercises, t, loggedBodyweight) {
+function formatHintWeight(weight, exerciseName, exercises, t, loggedBodyweight, locale = 'fr') {
   const key = exerciseKey(exerciseName)
   const match = (exercises ?? []).find((ex) => ex.name?.trim() && exerciseKey(ex.name) === key)
   const bodyweight = isBodyweightExercise(
     match ?? { name: exerciseName, ...(typeof loggedBodyweight === 'boolean' ? { bodyweight: loggedBodyweight } : {}) },
   )
   const w = Number(weight) || 0
-  if (!bodyweight) return `${w} ${t('common.kg')}`
-  return w > 0 ? `${t('journal.bodyweight')} +${w} ${t('common.kg')}` : t('journal.bodyweight')
+  const text = formatNumber(w, locale)
+  if (!bodyweight) return `${text} ${t('common.kg')}`
+  return w > 0 ? `${t('journal.bodyweight')} +${text} ${t('common.kg')}` : t('journal.bodyweight')
 }
 
 const BEST_WEIGHT_MS = 3000
 // A list of sets takes longer to read than one number.
 const LAST_PERFORMANCE_MS = 5000
+const RECORD_TOAST_MS = 3500
 
 export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
-  const { updateSession, deleteSession, settings } = useFitness()
+  const { updateSession, deleteSession, settings, updateSettings } = useFitness()
   const { t, locale } = useLocale()
   const [workout, setWorkout] = useState(null)
   const [elapsed, setElapsed] = useState(0)
   const [infoModal, setInfoModal] = useState(null)
+  const [recordToast, setRecordToast] = useState(null)
+  const recordTimerRef = useRef(null)
   const [showRpeHint, setShowRpeHint] = useState(() => {
     try {
       return localStorage.getItem(RPE_HINT_KEY) !== '1'
@@ -164,8 +171,44 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
   useEffect(() => {
     return () => {
       if (infoModalTimerRef.current) clearTimeout(infoModalTimerRef.current)
+      if (recordTimerRef.current) clearTimeout(recordTimerRef.current)
     }
   }, [])
+
+  /** Non-blocking: the toast sits above the header so the next set stays reachable. */
+  const celebrateRecord = useCallback(
+    (record) => {
+      if (recordTimerRef.current) clearTimeout(recordTimerRef.current)
+      setRecordToast({ ...record, shownAt: Date.now() })
+      if (settings.timerVibrate !== false && navigator.vibrate) navigator.vibrate([60, 40, 60, 40, 120])
+      recordTimerRef.current = setTimeout(() => {
+        setRecordToast(null)
+        recordTimerRef.current = null
+      }, RECORD_TOAST_MS)
+    },
+    [settings.timerVibrate],
+  )
+
+  const exerciseRest = settings.exerciseRest
+  const restFor = useCallback(
+    (exercise) => {
+      const custom = exerciseRest?.[exerciseKey(exercise?.name)]
+      return custom ? { value: custom, custom: true } : { value: restSeconds, custom: false }
+    },
+    [exerciseRest, restSeconds],
+  )
+
+  const setExerciseRest = useCallback(
+    (name, seconds) => {
+      const key = exerciseKey(name)
+      if (!key) return
+      const next = { ...(exerciseRest ?? {}) }
+      if (seconds) next[key] = seconds
+      else delete next[key]
+      updateSettings({ exerciseRest: next })
+    },
+    [exerciseRest, updateSettings],
+  )
 
   useEffect(() => {
     sessionIdRef.current = sessionId
@@ -214,6 +257,36 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
     const payload = toPersistPayload(current, { requireSets: false })
     updateSession(id, { ...payload, status: SESSION_STATUS.ACTIVE, pausedAt: new Date().toISOString() })
   }, [updateSession])
+
+  // Save as you go: a reload or a killed tab must not lose checked sets.
+  // (Not paused: the clock keeps running, unlike an explicit close.)
+  const saveProgress = useCallback(() => {
+    const id = sessionIdRef.current
+    const current = workoutRef.current
+    if (!id || !current || finishingRef.current) return
+    updateSession(id, { ...toPersistPayload(current, { requireSets: false }), status: SESSION_STATUS.ACTIVE })
+  }, [updateSession])
+
+  useEffect(() => {
+    if (!open || !workout) return undefined
+    const id = window.setTimeout(saveProgress, 400)
+    return () => window.clearTimeout(id)
+  }, [open, workout, saveProgress])
+
+  useEffect(() => {
+    if (!open) return undefined
+    // Flush synchronously: the page may be gone before a normal render and the storage effect.
+    const flush = () => flushSync(saveProgress)
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flush()
+    }
+    window.addEventListener('pagehide', flush)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [open, saveProgress])
 
   const handleClose = useCallback(() => {
     // Don't re-persist as #encours after a successful finish.
@@ -292,6 +365,7 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
   }
 
   const startRest = () => timer.start(restSeconds, { focus: false })
+  const startRestAfter = (exercise) => timer.start(restFor(exercise).value, { focus: false })
 
   if (!open || !workout) return null
 
@@ -360,9 +434,12 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
           onChange={setExercises}
           focusMode
           trackDone
-          onSetDone={startRest}
+          onSetDone={startRestAfter}
           onShowBestWeight={showBestWeight}
           onShowLastPerformance={showLastPerformance}
+          onRecord={celebrateRecord}
+          restFor={restFor}
+          onSetRest={setExerciseRest}
           liveSessionId={sessionId}
         />
       </div>
@@ -395,6 +472,32 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
         ringRef={timer.ringRef}
       />
 
+      {recordToast &&
+        createPortal(
+          <div key={recordToast.shownAt} className="ft-record-toast" role="status" aria-live="polite">
+            <span className="ft-record-toast__icon" aria-hidden="true">
+              <FaIcon icon={uiIcons.trophy} />
+            </span>
+            <span className="ft-record-toast__text">
+              <span className="ft-record-toast__title">
+                {t(recordToast.kind === 'e1rm' ? 'records.newE1rm' : 'records.newWeight')}
+              </span>
+              <span className="ft-record-toast__meta">
+                {recordToast.name} ·{' '}
+                {recordToast.kind === 'e1rm'
+                  ? t('records.e1rmDetail')
+                      .replace('{value}', formatNumber(recordToast.e1rm, locale))
+                      .replace('{previous}', formatNumber(recordToast.previous, locale))
+                  : t('records.weightDetail')
+                      .replace('{weight}', formatHintWeight(recordToast.weight, recordToast.name, workout.exercises, t, recordToast.bodyweight, locale))
+                      .replace('{reps}', recordToast.reps)
+                      .replace('{previous}', formatNumber(recordToast.previous, locale))}
+              </span>
+            </span>
+          </div>,
+          document.body,
+        )}
+
       {infoModal &&
         createPortal(
           <div className="ft-best-weight" role="presentation">
@@ -421,7 +524,7 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
               {infoModal.kind === 'best' ? (
                 <>
                   <p className="ft-best-weight__value">
-                    {formatHintWeight(infoModal.weight, infoModal.name, workout.exercises, t)}
+                    {formatHintWeight(infoModal.weight, infoModal.name, workout.exercises, t, undefined, locale)}
                   </p>
                   {infoModal.reps > 0 && (
                     <p className="ft-best-weight__reps">
@@ -435,7 +538,7 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
                     <li key={i} className="ft-best-weight__set">
                       <span className="ft-best-weight__set-num">{i + 1}</span>
                       <span className="ft-best-weight__set-value">
-                        {formatHintWeight(set.weight, infoModal.name, workout.exercises, t, infoModal.bodyweight)}
+                        {formatHintWeight(set.weight, infoModal.name, workout.exercises, t, infoModal.bodyweight, locale)}
                         {' × '}
                         {set.reps > 0 ? set.reps : '—'}
                       </span>

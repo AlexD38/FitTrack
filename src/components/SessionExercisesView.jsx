@@ -9,7 +9,7 @@ import { RpeFlames } from './RpeGauge'
 
 /** Compact read-only exercise list — folded by default with count + duration. */
 export function SessionExercisesView({ exercises, durationSeconds = 0, onExpand }) {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   const [open, setOpen] = useState(false)
   const list = (exercises ?? []).filter((ex) => ex.name?.trim())
   const count = list.length
@@ -57,7 +57,7 @@ export function SessionExercisesView({ exercises, durationSeconds = 0, onExpand 
                 <div className="ft-ex-summary__main">
                   <span className="ft-ex-summary__name">{ex.name}</span>
                   <span className="ft-ex-summary__stats">
-                    {formatSetSummary(sets, t, bodyweight)}
+                    {formatSetSummary(sets, t, bodyweight, locale)}
                   </span>
                 </div>
                 <RpeFlames value={sample?.rpe ?? 5} readOnly />

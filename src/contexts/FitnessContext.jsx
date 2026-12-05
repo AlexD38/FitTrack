@@ -32,6 +32,7 @@ const DEFAULT_SETTINGS = {
   timerVibrate: true,
   weightGoal: null,
   exerciseGoals: {},
+  exerciseRest: {},
 }
 
 const EMPTY_STATE = {
@@ -56,6 +57,7 @@ function normalizeState(parsed) {
   const settings = { ...DEFAULT_SETTINGS, ...parsed.settings }
   if (!isValidPalette(settings.palette)) settings.palette = DEFAULT_PALETTE
   if (settings.weightGoal != null) settings.weightGoal = Number(settings.weightGoal) || null
+  if (!settings.exerciseRest || typeof settings.exerciseRest !== 'object') settings.exerciseRest = {}
   if (!settings.exerciseGoals || typeof settings.exerciseGoals !== 'object') {
     settings.exerciseGoals = {}
   }
@@ -92,6 +94,7 @@ function cloneSessionPayload(session, dateOverride) {
     exercises: (session.liveDraft?.length ? session.liveDraft : session.exercises ?? []).map((ex) => ({
       name: ex.name,
       ...(typeof ex.bodyweight === 'boolean' ? { bodyweight: ex.bodyweight } : {}),
+      ...(ex.supersetId ? { supersetId: ex.supersetId } : {}),
       sets: (ex.sets ?? []).map((s) => ({
         weight: s.weight,
         reps: s.reps,
