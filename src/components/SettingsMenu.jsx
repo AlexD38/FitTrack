@@ -212,7 +212,6 @@ export function SettingsMenu({ open, onClose }) {
               <span>{t('settings.restByRpe')}</span>
             </button>
           </div>
-          <p className="ft-settings__hint">{t('settings.restByRpeHint')}</p>
         </div>
 
         <div className="ft-settings__group">

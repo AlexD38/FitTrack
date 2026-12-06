@@ -46,7 +46,6 @@ const STRINGS = {
       timerSound: 'Son',
       timerVibrate: 'Vibration',
       restByRpe: 'Repos ajusté au RPE',
-      restByRpeHint: 'RPE ≤ 6 : −30 s · 9 : +30 s · 10 : +60 s (jamais sous 30 s).',
     },
     onboarding: {
       skip: 'Passer',
@@ -400,7 +399,6 @@ const STRINGS = {
       timerSound: 'Sound',
       timerVibrate: 'Vibration',
       restByRpe: 'Rest adjusted to RPE',
-      restByRpeHint: 'RPE ≤ 6: −30 s · 9: +30 s · 10: +60 s (never under 30 s).',
     },
     onboarding: {
       skip: 'Skip',
