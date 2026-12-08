@@ -70,6 +70,7 @@ export function ExerciseLibraryList({
   selectedVariantId = null,
   onSelectGroup,
   emptyMessage,
+  renderExpanded = null,
 }) {
   const { locale, t } = useLocale()
   const list = groups ?? []
@@ -87,12 +88,14 @@ export function ExerciseLibraryList({
         const active =
           selectedBaseId === ex.baseId ||
           ex.variants.some((v) => v.id === selectedVariantId)
+        const expanded = active && renderExpanded ? renderExpanded(ex) : null
         return (
-          <li key={ex.baseId}>
+          <li key={ex.baseId} id={`ft-lib-${ex.baseId}`} className={expanded ? 'ft-library__entry--open' : undefined}>
             <button
               type="button"
               className={`ft-library__item${active ? ' ft-library__item--active' : ''}`}
               onClick={() => onSelectGroup(ex)}
+              aria-expanded={renderExpanded ? Boolean(expanded) : undefined}
             >
               <ExerciseThumb muscle={ex.muscle} size="md" exerciseRef={ex.baseId} />
               <span className="ft-library__item-text">
@@ -106,6 +109,11 @@ export function ExerciseLibraryList({
                 {equipment && <span className="ft-library__item-equip">{equipment}</span>}
               </span>
             </button>
+            {expanded && (
+              <div className="ft-library__unfold">
+                <div className="ft-library__unfold-inner">{expanded}</div>
+              </div>
+            )}
           </li>
         )
       })}

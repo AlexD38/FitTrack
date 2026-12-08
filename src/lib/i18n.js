@@ -235,6 +235,9 @@ const STRINGS = {
       bestWeightBanner: 'Record : {weight} × {reps}',
       bestWeightBannerDated: 'Record : {weight} × {reps} ({date})',
       lastTitle: 'Dernière fois',
+      finishExercise: 'Terminer cet exercice',
+      relatedMovement: 'Jamais fait avec ce matériel : même mouvement, autre matériel',
+      relatedMuscle: 'Jamais fait : dernier exo {muscle}',
       lastShow: 'Last',
     },
     templates: {
@@ -588,6 +591,9 @@ const STRINGS = {
       bestWeightBanner: 'Record: {weight} × {reps}',
       bestWeightBannerDated: 'Record: {weight} × {reps} ({date})',
       lastTitle: 'Last time',
+      finishExercise: 'Finish this exercise',
+      relatedMovement: 'Never done with this equipment: same movement, other equipment',
+      relatedMuscle: 'Never done: latest {muscle} exercise',
       lastShow: 'Last',
     },
     templates: {

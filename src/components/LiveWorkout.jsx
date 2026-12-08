@@ -7,7 +7,8 @@ import { useLocale } from '../contexts/LocaleContext'
 import { ExerciseListEditor, createEmptyExercise } from './ExerciseEditor'
 import { RestBar, RestTimerModal, formatRestTime, useRestTimer } from './RestTimer'
 import { FaIcon } from './FaIcon'
-import { exerciseKey, isBodyweightExercise, musclesFromExerciseNames } from '../lib/exercises'
+import { exerciseKey, findLibraryExercise, isBodyweightExercise, musclesFromExerciseNames } from '../lib/exercises'
+import { muscleLabel } from '../lib/i18n'
 import { normalizeSetsForSave } from '../lib/sets'
 import { SESSION_STATUS, todayIsoDate } from '../lib/sessionStatus'
 import { durationBetween, formatDuration } from '../lib/duration'
@@ -148,6 +149,8 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
         kind: 'best',
         durationMs: BEST_WEIGHT_MS,
         name: record.name || name.trim(),
+        level: record.level,
+        forName: name.trim(),
         weight: record.weight,
         reps: Number(record.reps) || 0,
         date: record.date || '',
@@ -158,12 +161,12 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
   )
 
   const showLastPerformance = useCallback(
-    (record) => {
+    (record, forName) => {
       if (!record?.sets?.length) {
         dismissInfoModal()
         return false
       }
-      flashInfoModal({ kind: 'last', durationMs: LAST_PERFORMANCE_MS, ...record })
+      flashInfoModal({ kind: 'last', durationMs: LAST_PERFORMANCE_MS, ...record, forName: forName?.trim() })
       return true
     },
     [dismissInfoModal, flashInfoModal],
@@ -534,6 +537,16 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
               <h2 id="ft-best-weight-title" className="ft-best-weight__name">
                 {infoModal.name}
               </h2>
+              {infoModal.level && infoModal.level !== 'exact' && (
+                <p className="ft-best-weight__related">
+                  {infoModal.level === 'movement'
+                    ? t('live.relatedMovement')
+                    : t('live.relatedMuscle').replace(
+                        '{muscle}',
+                        muscleLabel(locale, findLibraryExercise(infoModal.forName)?.muscle),
+                      )}
+                </p>
+              )}
               {infoModal.kind === 'best' ? (
                 <>
                   <p className="ft-best-weight__value">

@@ -9,7 +9,6 @@ import {
   ExerciseLibraryList,
   filterLibraryGroups,
   getLibraryGroups,
-  libraryGroupLabel,
 } from '../components/ExerciseLibraryList'
 import { getFreeExerciseMedia } from '../lib/freeExerciseDb'
 import { getMuscleColor } from '../lib/muscles'
@@ -38,11 +37,7 @@ export function LibraryPage({ onOpenSettings }) {
   )
 
   const selected = selectedId ? LIBRARY_GROUPS.find((g) => g.baseId === selectedId) : null
-  const activeMuscles = selected
-    ? [selected.muscle]
-    : muscleFilter
-      ? [muscleFilter]
-      : []
+  const activeMuscles = muscleFilter ? [muscleFilter] : []
 
   // Variants of the selected movement you've already logged, with how many sessions.
   const practiced = useMemo(() => {
@@ -55,10 +50,49 @@ export function LibraryPage({ onOpenSettings }) {
       .filter((v) => v.count > 0)
   }, [selected, sessions, locale])
 
+  // Tapping an exercise unfolds its details right under it; tapping it again folds them back.
   const selectExercise = (group) => {
+    if (selectedId === group.baseId) {
+      setSelectedId(null)
+      return
+    }
     setSelectedId(group.baseId)
-    setMuscleFilter(group.muscle)
+    // The panel above may fold at the same time, so bring the tapped row back into view.
+    requestAnimationFrame(() => {
+      const row = document.getElementById(`ft-lib-${group.baseId}`)
+      if (row && row.getBoundingClientRect().top < 0) row.scrollIntoView({ block: 'start', behavior: 'smooth' })
+    })
   }
+
+  const renderDetails = (group) => (
+    <div className="ft-library__details">
+      <div className="ft-library__details-map">
+        <BodyMuscleMap active={[group.muscle]} size="sm" />
+        <p className="ft-library__selected-muscle" style={{ color: getMuscleColor(group.muscle) }}>
+          {muscleLabel(locale, group.muscle)}
+        </p>
+      </div>
+      {getFreeExerciseMedia(group.baseId) && <ExerciseMedia key={group.baseId} exerciseRef={group.baseId} />}
+      {practiced.length > 0 && (
+        <div className="ft-library__history">
+          {practiced.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              className="ft-btn ft-btn--secondary ft-library__history-btn"
+              onClick={() => setDetailName(v.name)}
+            >
+              <FaIcon icon={uiIcons.chart} />
+              <span className="ft-library__history-name">{v.name}</span>
+              <span className="ft-library__history-count">
+                {v.count} {t('dashboard.sessionsShort')}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 
   return (
     <>
@@ -66,39 +100,9 @@ export function LibraryPage({ onOpenSettings }) {
 
       <section className="ft-section ft-glass ft-glass--pad ft-library__map">
         <p className="ft-library__map-hint">
-          {selected
-            ? `${libraryGroupLabel(selected, locale)} → ${muscleLabel(locale, selected.muscle)}`
-            : muscleFilter
-              ? t('library.filterHint')
-              : t('library.pickHint')}
+          {muscleFilter ? t('library.filterHint') : t('library.pickHint')}
         </p>
         <BodyMuscleMap active={activeMuscles} size="md" />
-        {selected && (
-          <p className="ft-library__selected-muscle" style={{ color: getMuscleColor(selected.muscle) }}>
-            {muscleLabel(locale, selected.muscle)}
-          </p>
-        )}
-        {practiced.length > 0 && (
-          <div className="ft-library__history">
-            {practiced.map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                className="ft-btn ft-btn--secondary ft-library__history-btn"
-                onClick={() => setDetailName(v.name)}
-              >
-                <FaIcon icon={uiIcons.chart} />
-                <span className="ft-library__history-name">{v.name}</span>
-                <span className="ft-library__history-count">
-                  {v.count} {t('dashboard.sessionsShort')}
-                </span>
-              </button>
-            ))}
-          </div>
-        )}
-        {selected && getFreeExerciseMedia(selected.baseId) && (
-          <ExerciseMedia key={selected.baseId} exerciseRef={selected.baseId} />
-        )}
       </section>
 
       <div className="ft-field">
@@ -127,6 +131,7 @@ export function LibraryPage({ onOpenSettings }) {
         groups={exercises}
         selectedBaseId={selectedId}
         onSelectGroup={selectExercise}
+        renderExpanded={renderDetails}
         emptyMessage={false}
       />
 

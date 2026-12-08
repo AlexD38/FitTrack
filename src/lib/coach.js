@@ -40,38 +40,49 @@ function loadIncrement(name) {
   return 2.5
 }
 
+/** Double progression range: build reps up to the top, then add load and restart at the bottom. */
+export const REP_RANGE = { min: 8, max: 10 }
+/** Bodyweight work without added load climbs higher before asking for weight. */
+const BODYWEIGHT_REP_MAX = 12
+/** Timed or distance work: "reps" there are seconds or minutes, so no rep/load progression. */
+const NO_PROGRESSION_BASES = new Set(['plank', 'side-plank'])
+
 /**
- * Next target from the last time `name` was done, based on its top set:
- * - easy (RPE ≤ 7) and every set hit its reps → add load
- * - hard but not maxed (RPE ≤ 9) → same load, one more rep
- * - maxed out or reps dropped → hold
- * Bodyweight work without added load progresses in reps.
- * RPE 5 is the untouched default, so it reads as "not rated" and progression follows reps only.
+ * Next target from the last time `name` was done (double progression, 8–10 reps).
+ * Every set at the heaviest weight counts, so the weakest one sets the pace:
+ * - all sets reached 10 reps → add load, back to 8 reps
+ * - otherwise → same load, one more rep than the weakest set (up to 10)
+ * RPE is a guard rail, not the driver: ≥ 9.5 holds the target, ≤ 6 means the load is
+ * clearly too light and goes up early. RPE 5 is the untouched default (not rated).
+ * Bodyweight work without added load goes up to 12 reps, then suggests adding weight.
  */
 export function suggestNextLoad(sessions, name, { excludeSessionId } = {}) {
+  const lib = findLibraryExercise(name)
+  if (lib?.muscle === 'cardio' || NO_PROGRESSION_BASES.has(lib?.baseId)) return null
   const last = lastPerformanceRecord(sessions, name, { excludeSessionId })
   if (!last?.sets?.length) return null
-  const top = last.sets.reduce((best, s) =>
-    s.weight > best.weight || (s.weight === best.weight && s.reps > best.reps) ? s : best,
-  )
-  if (!(top.reps > 0)) return null
-  const rpe = Number(top.rpe)
-  const rated = Number.isFinite(rpe) && rpe !== 5
-  const topWeightSets = last.sets.filter((s) => s.weight === top.weight)
-  const repsHeld = topWeightSets.every((s) => s.reps >= top.reps)
-  const from = { weight: top.weight, reps: top.reps, rpe: rated ? rpe : null, date: last.date }
+  const topWeight = Math.max(...last.sets.map((s) => s.weight))
+  const working = last.sets.filter((s) => s.weight === topWeight && s.reps > 0)
+  if (!working.length) return null
+  const minReps = Math.min(...working.map((s) => s.reps))
+  const ratings = working.map((s) => Number(s.rpe)).filter((r) => Number.isFinite(r) && r !== 5)
+  const rpe = ratings.length ? Math.max(...ratings) : null
+  const from = {
+    weight: topWeight,
+    reps: working.map((s) => s.reps).join('/'),
+    rpe,
+    date: last.date,
+  }
+  const increment = loadIncrement(name)
+  const maxedOut = rpe != null && rpe >= 9.5
+  const tooEasy = rpe != null && rpe <= 6
+  const repMax = topWeight > 0 ? REP_RANGE.max : BODYWEIGHT_REP_MAX
 
-  // Bodyweight work without added load: progress in reps.
-  if (top.weight <= 0) {
-    if (rated && rpe >= 9.5) return { kind: 'hold', weight: 0, reps: top.reps, from }
-    return { kind: 'reps', weight: 0, reps: top.reps + 1, from }
+  if (maxedOut) return { kind: 'hold', weight: topWeight, reps: minReps, from }
+  if (minReps >= repMax || (tooEasy && minReps >= REP_RANGE.min)) {
+    return { kind: 'increase', weight: topWeight + increment, reps: REP_RANGE.min, from }
   }
-  if (rated && rpe >= 9.5) return { kind: 'hold', weight: top.weight, reps: top.reps, from }
-  if (!repsHeld) return { kind: 'hold', weight: top.weight, reps: top.reps, from }
-  if (!rated || rpe <= 7) {
-    return { kind: 'increase', weight: top.weight + loadIncrement(name), reps: top.reps, from }
-  }
-  return { kind: 'reps', weight: top.weight, reps: top.reps + 1, from }
+  return { kind: 'reps', weight: topWeight, reps: Math.min(repMax, minReps + 1), from }
 }
 
 export const PLATE_SIZES = [25, 20, 15, 10, 5, 2.5, 1.25]

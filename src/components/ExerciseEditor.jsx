@@ -81,6 +81,7 @@ export function ExerciseBlock({
   onUnlink,
   restSeconds,
   onSetRest,
+  onFinish,
 }) {
   const { t, locale } = useLocale()
   const { sessions } = useFitness()
@@ -97,14 +98,14 @@ export function ExerciseBlock({
   // History only: the sets being typed right now are not a record.
   const bestRecord = useMemo(
     () =>
-      emptyName ? null : bestWeightRecord(sessions, exercise.name, { excludeSessionId: liveSessionId }),
+      emptyName ? null : bestWeightRecord(sessions, exercise.name, { excludeSessionId: liveSessionId, related: true }),
     [emptyName, sessions, exercise.name, liveSessionId],
   )
   const lastRecord = useMemo(
     () =>
       emptyName
         ? null
-        : lastPerformanceRecord(sessions, exercise.name, { excludeSessionId: liveSessionId }),
+        : lastPerformanceRecord(sessions, exercise.name, { excludeSessionId: liveSessionId, related: true }),
     [emptyName, sessions, exercise.name, liveSessionId],
   )
   const historyRecords = useMemo(
@@ -332,7 +333,7 @@ export function ExerciseBlock({
             <button
               type="button"
               className="ft-ex-block__best ft-ex-block__best--last"
-              onClick={() => onShowLastPerformance(lastRecord)}
+              onClick={() => onShowLastPerformance(lastRecord, exercise.name)}
               title={t('live.lastTitle')}
             >
               <FaIcon icon={uiIcons.history} />
@@ -453,6 +454,7 @@ export function ExerciseBlock({
             className="ft-set-inline__record"
             onClick={() => onShowBestWeight(exercise.name, bestRecord)}
           >
+            {bestRecord.level !== 'exact' && `${bestRecord.name} · `}
             {(bestRecord.date
               ? t('live.bestWeightBannerDated')
               : t('live.bestWeightBanner')
@@ -578,6 +580,17 @@ export function ExerciseBlock({
           </button>
         )}
       </div>
+
+      {onFinish && (
+        <button
+          type="button"
+          className={`ft-btn ft-ex-block__finish ${sets.some((st) => !st.done) ? 'ft-btn--secondary' : 'ft-btn--primary'}`}
+          onClick={onFinish}
+        >
+          <FaIcon icon={uiIcons.check} className="ft-ex-block__add-icon" />
+          {t('live.finishExercise')}
+        </button>
+      )}
 
       <ExercisePicker
         open={nameOpen}
@@ -735,17 +748,22 @@ export function ExerciseListEditor({
           return
         }
       }
-      const after = next.findIndex((ex, i) => i > end && hasPending(ex))
-      if (after >= 0) setActiveIndex(after)
+      // Whole group done: stay on it; "Finish this exercise" moves on.
       return
     }
+    // Checking a set never leaves the exercise: more sets may follow, "Finish this exercise" moves on.
     onSetDone?.(updated, set)
-    if (focusMode && !hasPending(updated)) {
-      const after = next.findIndex((ex, i) => i > idx && hasPending(ex))
-      const before = next.findIndex((ex) => ex.name?.trim() && hasPending(ex))
-      const target = after >= 0 ? after : before
-      if (target >= 0) setActiveIndex(target)
-    }
+  }
+
+  /** Where "Finish this exercise" goes: the next exercise still to do, else the next one in the list. */
+  const finishTarget = (idx) => {
+    const [start, end] = supersetRange(list, idx) ?? [idx, idx]
+    const todo = (ex, i) => (i < start || i > end) && ex.name?.trim() && hasPending(ex)
+    const after = list.findIndex((ex, i) => i > end && todo(ex, i))
+    if (after >= 0) return after
+    const before = list.findIndex(todo)
+    if (before >= 0) return before
+    return end + 1 < list.length ? end + 1 : null
   }
 
   const moveAt = (idx, dir) => {
@@ -772,6 +790,7 @@ export function ExerciseListEditor({
         {list.map((ex, i) => {
           const superset = supersetInfo(i)
           const canLink = trackDone && i < list.length - 1 && !(superset && superset.position !== 'last')
+          const finishTo = focusMode && trackDone && list.length > 1 && i === activeIndex ? finishTarget(i) : null
           return (
             <ExerciseBlock
               key={i}
@@ -794,6 +813,7 @@ export function ExerciseListEditor({
               onUnlink={trackDone && superset ? () => unlink(i) : undefined}
               restSeconds={restFor ? restFor(ex) : undefined}
               onSetRest={onSetRest}
+              onFinish={finishTo != null ? () => setActiveIndex(finishTo) : undefined}
             />
           )
         })}

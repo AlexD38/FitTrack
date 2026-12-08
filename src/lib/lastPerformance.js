@@ -1,5 +1,5 @@
 import { isPastSession } from './sessionStatus'
-import { exerciseKey } from './exercises'
+import { exerciseKey, findLibraryExercise } from './exercises'
 
 const FIELDS = ['weight', 'reps']
 
@@ -13,16 +13,45 @@ function isLogged(set) {
   return Number(set.weight) > 0 || Number(set.reps) > 0
 }
 
-/** Most recent finished session that logged `name`, with its exercise entry, or null. */
-function lastSessionWith(sessions, name, { excludeSessionId } = {}) {
-  if (!name?.trim()) return null
+/**
+ * How close a logged exercise must be to `name`, tightest first:
+ * the same exercise, the same movement with other equipment, then the same muscle group.
+ * Custom (non-library) exercises only match themselves.
+ */
+function matchTiers(name) {
   const key = exerciseKey(name)
+  const tiers = [{ level: 'exact', match: (other) => exerciseKey(other) === key }]
+  const lib = findLibraryExercise(name)
+  if (lib) {
+    tiers.push({ level: 'movement', match: (other) => findLibraryExercise(other)?.baseId === lib.baseId })
+    if (lib.muscle) {
+      tiers.push({ level: 'muscle', match: (other) => findLibraryExercise(other)?.muscle === lib.muscle })
+    }
+  }
+  return tiers
+}
+
+/**
+ * Most recent finished session that logged `name` (or, with `related`, the closest related
+ * exercise — see matchTiers), with its exercise entry and match level, or null.
+ */
+function lastSessionWith(sessions, name, { excludeSessionId, related = false } = {}) {
+  if (!name?.trim()) return null
+  const tiers = matchTiers(name)
+  for (const { level, match } of related ? tiers : tiers.slice(0, 1)) {
+    const hit = lastSessionMatching(sessions, match, excludeSessionId)
+    if (hit) return { ...hit, level }
+  }
+  return null
+}
+
+function lastSessionMatching(sessions, match, excludeSessionId) {
   const past = (sessions ?? [])
     .filter((s) => isPastSession(s) && !(excludeSessionId && s.id === excludeSessionId))
     .sort(byMostRecent)
   for (const session of past) {
     const exercise = (session.exercises ?? []).find(
-      (e) => exerciseKey(e.name) === key && (e.sets ?? []).some(isLogged),
+      (e) => e.name?.trim() && match(e.name) && (e.sets ?? []).some(isLogged),
     )
     if (exercise) return { session, exercise }
   }
@@ -41,12 +70,15 @@ export function lastExerciseSets(sessions, name) {
 /**
  * What was done on `name` the last time: logged sets, date and bodyweight flag.
  * Skips `excludeSessionId` (the live session, e.g. one reopened from earlier today).
+ * With `related`, an exercise never done falls back to the same movement, then the same
+ * muscle group; `level` says which ('exact' | 'movement' | 'muscle') and `name` which exercise.
  */
-export function lastPerformanceRecord(sessions, name, { excludeSessionId } = {}) {
-  const hit = lastSessionWith(sessions, name, { excludeSessionId })
+export function lastPerformanceRecord(sessions, name, { excludeSessionId, related = false } = {}) {
+  const hit = lastSessionWith(sessions, name, { excludeSessionId, related })
   if (!hit) return null
-  const { session, exercise } = hit
+  const { session, exercise, level } = hit
   return {
+    level,
     name: exercise.name?.trim() || name.trim(),
     date: session.date ?? '',
     bodyweight: exercise.bodyweight,
@@ -64,8 +96,19 @@ export function lastPerformanceRecord(sessions, name, { excludeSessionId } = {})
  * Skips `excludeSessionId` (the live session).
  * Ties: more recent date, then higher reps.
  */
-export function bestWeightRecord(sessions, name, { excludeSessionId } = {}) {
+export function bestWeightRecord(sessions, name, { excludeSessionId, related = false } = {}) {
   if (!name?.trim()) return null
+  const exact = bestWeightExact(sessions, name, excludeSessionId)
+  if (exact || !related) return exact && { ...exact, level: 'exact' }
+  // Never done: the heaviest set of the closest related exercise done most recently,
+  // so MAX and LAST point at the same exercise.
+  const hit = lastSessionWith(sessions, name, { excludeSessionId, related: true })
+  if (!hit || hit.level === 'exact') return null
+  const best = bestWeightExact(sessions, hit.exercise.name, excludeSessionId)
+  return best && { ...best, level: hit.level }
+}
+
+function bestWeightExact(sessions, name, excludeSessionId) {
   const key = exerciseKey(name)
   let best = null
   for (const session of sessions ?? []) {

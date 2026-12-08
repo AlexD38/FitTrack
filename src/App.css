@@ -5263,3 +5263,74 @@ input.ft-stepper__value {
   letter-spacing: 0;
   opacity: 0.85;
 }
+
+/* ---------- Library: details unfold under the tapped exercise ---------- */
+.ft-library__entry--open .ft-library__item {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.ft-library__unfold {
+  display: grid;
+  grid-template-rows: 1fr;
+  border: 1px solid var(--color-accent);
+  border-top: none;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+  background: var(--color-glass);
+  animation: ft-library-unfold 0.28s ease-out;
+}
+
+.ft-library__unfold-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@keyframes ft-library-unfold {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ft-library__unfold {
+    animation: none;
+  }
+}
+
+.ft-library__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.ft-library__details-map {
+  text-align: center;
+}
+
+.ft-library__details .ft-library__history {
+  margin-top: 0;
+}
+
+/* "Finish this exercise": moves on to the next one (checking a set never does). */
+.ft-btn.ft-ex-block__finish {
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: var(--space-3);
+  gap: var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+/* Fallback MAX / LAST from a related exercise. */
+.ft-best-weight__related {
+  margin: -0.5rem 0 0.75rem;
+  font-size: 0.75rem;
+  color: var(--color-ink-muted);
+}
