@@ -35,6 +35,8 @@ const DEFAULT_SETTINGS = {
   exerciseGoals: {},
   exerciseRest: {},
   liveLayout: 'classic',
+  dashboardLayout: 'week',
+  weeklyGoal: 3,
 }
 
 const EMPTY_STATE = {

@@ -7,10 +7,11 @@ import { useFitness } from '../contexts/FitnessContext'
 import { useLocale } from '../contexts/LocaleContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { uiIcons } from '../lib/icons'
+import { DASHBOARD_LAYOUTS, dashboardLayoutOf, weeklyGoalOf } from '../lib/dashboard'
 
 const LIVE_LAYOUTS = ['classic', 'focus', 'notebook']
 
-/** Tiny wireframe of each live layout, so the choice reads at a glance. */
+/** Tiny wireframe of each live or dashboard layout, so the choice reads at a glance. */
 function LayoutGlyph({ id }) {
   return (
     <svg className="ft-settings__layout-glyph" viewBox="0 0 36 48" aria-hidden="true">
@@ -36,11 +37,44 @@ function LayoutGlyph({ id }) {
           ))}
         </>
       )}
+      {id === 'week' && (
+        <>
+          {[6, 11, 16, 21, 26].map((x, i) => (
+            <circle key={x} cx={x + 2} cy="9" r="2" className={i < 2 ? 'ft-glyph__accent' : 'ft-glyph__line'} />
+          ))}
+          <rect x="6" y="15" width="24" height="5" rx="2.5" className="ft-glyph__accent" />
+          <rect x="6" y="23" width="7" height="7" rx="2" className="ft-glyph__fill" />
+          <rect x="14.5" y="23" width="7" height="7" rx="2" className="ft-glyph__fill" />
+          <rect x="23" y="23" width="7" height="7" rx="2" className="ft-glyph__fill" />
+          <rect x="6" y="33" width="24" height="9" rx="2" className="ft-glyph__fill" />
+        </>
+      )}
+      {id === 'bento' && (
+        <>
+          <rect x="6" y="6" width="24" height="9" rx="2" className="ft-glyph__accent" />
+          <rect x="6" y="18" width="11" height="10" rx="2" className="ft-glyph__fill" />
+          <rect x="19" y="18" width="11" height="10" rx="2" className="ft-glyph__fill" />
+          <rect x="6" y="31" width="24" height="11" rx="2" className="ft-glyph__fill" />
+        </>
+      )}
+      {id === 'story' && (
+        <>
+          <rect x="6" y="7" width="24" height="4" rx="2" className="ft-glyph__accent" />
+          <rect x="6" y="14" width="17" height="4" rx="2" className="ft-glyph__accent" />
+          {[24, 31, 38].map((y) => (
+            <g key={y}>
+              <circle cx="8" cy={y + 1.5} r="2" className="ft-glyph__line" />
+              <rect x="12" y={y} width="18" height="4" rx="2" className="ft-glyph__fill" />
+            </g>
+          ))}
+        </>
+      )}
     </svg>
   )
 }
 
 const REST_OPTIONS = [60, 90, 105, 120, 150]
+const WEEKLY_GOALS = [1, 2, 3, 4, 5, 6]
 
 export function SettingsMenu({ open, onClose }) {
   const { settings, updateSettings, exportData, importData } = useFitness()
@@ -243,6 +277,38 @@ export function SettingsMenu({ open, onClose }) {
               <FaIcon icon={uiIcons.rpe} className="ft-settings__toggle-icon" />
               <span>{t('settings.restByRpe')}</span>
             </button>
+          </div>
+        </div>
+
+        <div className="ft-settings__group">
+          <p className="ft-settings__label">{t('dashLayout.title')}</p>
+          <p className="ft-settings__hint">{t('dashLayout.hint')}</p>
+          <div className="ft-settings__layouts" role="radiogroup" aria-label={t('dashLayout.title')}>
+            {DASHBOARD_LAYOUTS.map((id) => {
+              const on = dashboardLayoutOf(settings) === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  className={`ft-settings__layout${on ? ' ft-settings__layout--on' : ''}`}
+                  onClick={() => updateSettings({ dashboardLayout: id })}
+                >
+                  <LayoutGlyph id={id} />
+                  <span className="ft-settings__layout-name">{t(`dashLayout.${id}`)}</span>
+                  <span className="ft-settings__layout-desc">{t(`dashLayout.${id}Desc`)}</span>
+                </button>
+              )
+            })}
+          </div>
+          <p className="ft-settings__label ft-settings__label--sub">{t('dashLayout.goal')}</p>
+          <div className="ft-settings__options ft-settings__options--wrap">
+            {WEEKLY_GOALS.map((n) => (
+              <Chip key={n} active={weeklyGoalOf(settings) === n} onClick={() => updateSettings({ weeklyGoal: n })}>
+                {n}
+              </Chip>
+            ))}
           </div>
         </div>
 

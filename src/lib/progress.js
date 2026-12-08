@@ -112,16 +112,34 @@ export function exerciseTrends(sessions, { days = 90, limit = 5 } = {}) {
     .slice(0, limit)
 }
 
-/** Sessions in the last `days` that beat every earlier best on an exercise. */
-export function recentRecords(sessions, days = 30) {
+/**
+ * Records set in the last `days` (a session that beat every earlier best on an exercise),
+ * newest first, with the new best and how much it beat the old one by.
+ */
+export function recordEvents(sessions, days = 30) {
   const cutoff = format(subDays(new Date(), days), 'yyyy-MM-dd')
-  let count = 0
+  const events = []
   for (const e of exercisePoints(sessions)) {
     let best = null
     for (const p of e.series) {
-      if (best != null && p.value > best && p.date >= cutoff) count += 1
+      if (best != null && p.value > best && p.date >= cutoff) {
+        events.push({
+          key: `${e.key}:${p.date}`,
+          name: e.name,
+          metric: e.metric,
+          bodyweight: e.bodyweight,
+          date: p.date,
+          value: p.value,
+          delta: p.value - best,
+        })
+      }
       best = best == null ? p.value : Math.max(best, p.value)
     }
   }
-  return count
+  return events.sort((a, b) => b.date.localeCompare(a.date) || b.delta - a.delta)
+}
+
+/** How many records were set in the last `days`. */
+export function recentRecords(sessions, days = 30) {
+  return recordEvents(sessions, days).length
 }

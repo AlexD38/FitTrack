@@ -29,6 +29,7 @@ import {
   faStopwatch,
   faSun,
   faTrash,
+  faTriangleExclamation,
   faVolumeHigh,
   faVolumeXmark,
   faWeightHanging,
@@ -78,4 +79,6 @@ export const uiIcons = {
   plates: faLayerGroup,
   chart: faChartLine,
   list: faListUl,
+  weight: faWeightScale,
+  warning: faTriangleExclamation,
 }

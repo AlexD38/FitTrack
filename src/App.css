@@ -6455,3 +6455,705 @@ button.ft-lf__chip {
     transition: none;
   }
 }
+
+/* ---------- Dashboard layouts (Week, Bento, Story) ---------- */
+.ft-settings__label--sub {
+  margin-top: var(--space-4);
+}
+
+.ft-dash-empty {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-ink-muted);
+}
+
+/* Week strip: the days against the sessions goal */
+.ft-week__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.ft-week__sub {
+  font-size: 0.8125rem;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.ft-week__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ft-week__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.ft-week__letter {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.ft-week__day--today .ft-week__letter {
+  color: var(--color-accent);
+}
+
+.ft-week__dot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  box-sizing: border-box;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-full);
+  color: var(--color-on-accent);
+}
+
+.ft-week__dot svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: currentColor;
+}
+
+.ft-week__day--today .ft-week__dot {
+  border-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+}
+
+.ft-week__day--done .ft-week__dot {
+  border-color: var(--color-positive);
+  background: var(--color-positive);
+}
+
+.ft-week__day--planned .ft-week__dot {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--color-ink) 35%, transparent);
+}
+
+.ft-week__day--live .ft-week__dot {
+  border-color: var(--color-accent);
+}
+
+.ft-week__day--live .ft-week__dot::after {
+  content: '';
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+/* Compact strip (Bento): plain bars, no letters */
+.ft-week__days--sm {
+  gap: 0.25rem;
+}
+
+.ft-week__days--sm .ft-week__dot {
+  width: 100%;
+  height: 1.125rem;
+  border-width: 1.5px;
+  border-radius: 0.375rem;
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+}
+
+.ft-week__days--sm .ft-week__day--live .ft-week__dot {
+  background: var(--color-accent);
+}
+
+.ft-week__days--sm .ft-week__day--live .ft-week__dot::after {
+  content: none;
+}
+
+.ft-week__bar {
+  display: flex;
+  height: 0.5rem;
+  margin-top: var(--space-4);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+
+.ft-week__bar-done {
+  background: var(--color-positive);
+  transition: width 0.4s ease;
+}
+
+.ft-week__bar-live {
+  background: color-mix(in srgb, var(--color-accent) 70%, transparent);
+}
+
+.ft-week__note {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-ink-muted);
+}
+
+.ft-week__flame {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: #f5c451;
+}
+
+/* Three figures side by side (Week) */
+.ft-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.ft-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-solid);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.ft-tile--button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ft-tile__label {
+  margin: 0;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.ft-tile__value {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ft-tile__unit {
+  margin-left: 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+}
+
+.ft-tile__caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  font-size: 0.6875rem;
+  color: var(--color-ink-muted);
+}
+
+/* Weekly volume as plain bars (Bento) */
+.ft-minibars {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.3rem;
+  height: 4rem;
+}
+
+.ft-minibars__bar {
+  flex: 1;
+  min-height: 4px;
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, var(--color-ink) 16%, transparent);
+}
+
+.ft-minibars__bar--now {
+  background: var(--color-accent);
+}
+
+/* Latest records */
+.ft-records {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ft-records li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.ft-records__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 0.625rem 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ft-records__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, #f5c451 14%, transparent);
+  color: color-mix(in srgb, #f5c451 75%, var(--color-ink));
+}
+
+.ft-records__icon svg {
+  width: 1rem;
+  height: 1rem;
+  fill: currentColor;
+}
+
+.ft-records__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ft-records__name {
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ft-records__meta {
+  font-size: 0.8125rem;
+  color: var(--color-ink-muted);
+}
+
+/* Muscle balance spider chart */
+.ft-radar {
+  margin: 0;
+}
+
+.ft-radar svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.ft-radar__ring,
+.ft-radar__spoke {
+  fill: none;
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.ft-radar__before {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.ft-radar__now {
+  fill: color-mix(in srgb, var(--color-accent) 22%, transparent);
+  stroke: var(--color-accent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.ft-radar__dot {
+  stroke: var(--color-surface-solid);
+  stroke-width: 1.5;
+}
+
+.ft-radar__label {
+  fill: var(--color-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ft-radar__label--off {
+  fill: var(--color-ink-faint);
+}
+
+.ft-radar__legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-2);
+  font-size: 0.75rem;
+  color: var(--color-ink-muted);
+}
+
+.ft-radar__legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ft-radar__key {
+  display: inline-block;
+  width: 0.875rem;
+}
+
+.ft-radar__key--now {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-accent);
+}
+
+.ft-radar__key--before {
+  border-top: 2px dashed color-mix(in srgb, var(--color-ink) 45%, transparent);
+}
+
+/* Strength goal ring (Bento) */
+.ft-goal-ring {
+  position: relative;
+  display: inline-flex;
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+.ft-goal-ring svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 7;
+}
+
+.ft-goal-ring__track {
+  stroke: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+
+.ft-goal-ring__fill {
+  stroke: var(--color-accent-2);
+  stroke-linecap: round;
+}
+
+.ft-goal-ring__value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Bento grid */
+.ft-bento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.ft-bento__tile,
+.ft-bento > .ft-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-solid);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.ft-bento__tile--wide {
+  grid-column: span 2;
+}
+
+.ft-bento__tile--button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ft-bento__tile--center {
+  align-items: center;
+  text-align: center;
+}
+
+.ft-bento__tile--center .ft-tile__label {
+  align-self: stretch;
+  text-align: left;
+}
+
+.ft-bento__tile--records {
+  border-color: color-mix(in srgb, #f5c451 25%, transparent);
+  background: color-mix(in srgb, #f5c451 7%, var(--color-surface-solid));
+}
+
+.ft-bento__tile--records .ft-tile__label {
+  color: color-mix(in srgb, #f5c451 75%, var(--color-ink));
+}
+
+.ft-bento__top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ft-bento__value {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.875rem;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ft-bento__value--sm {
+  font-size: 1.5rem;
+}
+
+.ft-bento__label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ft-bento__label-row svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: currentColor;
+}
+
+.ft-bento__caption {
+  margin: 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: var(--color-ink-muted);
+}
+
+.ft-bento__spark {
+  width: 100%;
+  height: 2rem;
+}
+
+.ft-bento .ft-trend__row {
+  padding: 0.5rem 0;
+}
+
+/* Story: the week in a sentence */
+.ft-story__lead {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.ft-story__kg {
+  color: var(--color-accent);
+  font-weight: inherit;
+  white-space: nowrap;
+}
+
+.ft-story__sub {
+  margin: var(--space-2) 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--color-ink-muted);
+}
+
+.ft-story__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ft-story__chips li {
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* Story: feed of what changed */
+.ft-feed {
+  margin-bottom: var(--space-5);
+}
+
+.ft-feed__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.ft-feed__heading {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.1875rem;
+  font-weight: 800;
+}
+
+.ft-feed__more {
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent-2);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ft-feed__list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The line joining the events, only when there are several. */
+.ft-feed__list--line::before {
+  content: '';
+  position: absolute;
+  top: 1.5rem;
+  bottom: 1.5rem;
+  left: calc(1.125rem - 1px);
+  width: 2px;
+  background: var(--color-border);
+}
+
+.ft-feed__item {
+  --feed-color: var(--color-accent-2);
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.ft-feed__item--record {
+  --feed-color: #f5c451;
+}
+
+.ft-feed__item--progress {
+  --feed-color: var(--color-positive);
+}
+
+.ft-feed__item--stale {
+  --feed-color: #fb923c;
+}
+
+.ft-feed__item--weight {
+  --feed-color: #38bdf8;
+}
+
+.ft-feed__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  box-sizing: border-box;
+  margin-top: 0.5rem;
+  border: 2px solid var(--feed-color);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-2);
+  color: var(--feed-color);
+}
+
+.ft-feed__icon svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: currentColor;
+}
+
+.ft-feed__card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-solid);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.ft-feed__card--button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ft-feed__kind {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--feed-color) 75%, var(--color-ink));
+}
+
+.ft-feed__when {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-ink-muted);
+}
+
+.ft-feed__title {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.ft-feed__body {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  color: var(--color-ink-muted);
+}

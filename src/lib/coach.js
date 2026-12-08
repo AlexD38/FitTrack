@@ -1,4 +1,4 @@
-import { addWeeks, parseISO, startOfWeek } from 'date-fns'
+import { addWeeks, differenceInCalendarDays, parseISO, startOfWeek } from 'date-fns'
 import { isPastSession, statsSessionsOnly } from './sessionStatus'
 import { exerciseKey, findLibraryExercise } from './exercises'
 import { lastPerformanceRecord } from './lastPerformance'
@@ -181,6 +181,27 @@ export function weeklyMuscleSets(sessions, date = new Date()) {
     }
   }
   return { current, previous }
+}
+
+/**
+ * Muscles worked in the last `lookback` days but not in the last `days`, longest gap first:
+ * what the dashboard flags as "to catch up". Cardio is left out.
+ */
+export function staleMuscles(sessions, { days = 7, lookback = 28, today = new Date() } = {}) {
+  const lastDate = new Map()
+  for (const session of statsSessionsOnly(sessions)) {
+    if (!session.date) continue
+    for (const ex of session.exercises ?? []) {
+      const muscle = findLibraryExercise(ex.name)?.muscle
+      if (!muscle || muscle === 'cardio') continue
+      if (!(ex.sets ?? []).some((s) => Number(s.reps) > 0)) continue
+      if (!lastDate.has(muscle) || session.date > lastDate.get(muscle)) lastDate.set(muscle, session.date)
+    }
+  }
+  return [...lastDate.entries()]
+    .map(([muscle, date]) => ({ muscle, date, daysAgo: differenceInCalendarDays(today, parseISO(date)) }))
+    .filter((m) => m.daysAgo >= days && m.daysAgo <= lookback)
+    .sort((a, b) => b.daysAgo - a.daysAgo)
 }
 
 const MIN_REST_SECONDS = 30
