@@ -45,26 +45,31 @@ export function useLiveExercise({ exercises, onChange, sessionId, onSetDone, onR
   const commit = (next) => onChange(normalizeSupersets(next))
   const replace = (updated) => commit(list.map((ex, i) => (i === index ? updated : ex)))
 
-  const setField = (field, value) => {
-    if (setIndex < 0) return
-    replace(withSetField({ ...exercise, sets }, setIndex, field, value))
+  /**
+   * Edit a field of set `idx` (the next set to do by default). A set already done is a
+   * correction, so the following sets don't follow it.
+   */
+  const setField = (field, value, idx = setIndex) => {
+    if (idx < 0 || !sets[idx]) return
+    replace(withSetField({ ...exercise, sets }, idx, field, value, { follow: !sets[idx].done }))
   }
 
-  const completeSet = () => {
-    if (setIndex < 0) return
-    const nextSets = sets.map((s, i) => (i === setIndex ? { ...s, done: true } : s))
+  /** Log set `idx` (the next set to do by default). */
+  const completeSet = (idx = setIndex) => {
+    if (idx < 0 || !sets[idx] || sets[idx].done) return
+    const nextSets = sets.map((s, i) => (i === idx ? { ...s, done: true } : s))
     const updated = { ...exercise, sets: nextSets }
-    const record = newRecordFor(records, updated, setIndex, bodyweight)
+    const record = newRecordFor(records, updated, idx, bodyweight)
     if (record) onRecord?.(record)
     const nextList = list.map((ex, i) => (i === index ? updated : ex))
     commit(nextList)
     const step = supersetStep(nextList, index)
     if (step) {
-      if (step.roundOver) onSetDone?.(updated, nextSets[setIndex])
+      if (step.roundOver) onSetDone?.(updated, nextSets[idx])
       setActive(step.index)
       return
     }
-    onSetDone?.(updated, nextSets[setIndex])
+    onSetDone?.(updated, nextSets[idx])
   }
 
   const addSet = () => replace({ ...exercise, sets: [...sets, carryForwardSet(sets)] })
@@ -111,6 +116,8 @@ export function useLiveExercise({ exercises, onChange, sessionId, onSetDone, onR
     list,
     index,
     exercise,
+    /** Replace the current exercise (e.g. after editing or deleting one of its sets). */
+    replaceCurrent: replace,
     name,
     sets,
     setIndex,

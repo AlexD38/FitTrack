@@ -5,7 +5,8 @@ import { useLocale } from '../contexts/LocaleContext'
 import { useFitness } from '../contexts/FitnessContext'
 import { FaIcon } from './FaIcon'
 import { ExercisePicker } from './ExercisePicker'
-import { RpeFlames } from './RpeGauge'
+import { SetEditSheet } from './live/SetEditSheet'
+import { RpePicker, RpeRing, isRpeRated } from './RpeDial'
 import { NumberStepper } from './NumberStepper'
 import { emptySet } from '../lib/sets'
 import {
@@ -86,6 +87,8 @@ export function ExerciseBlock({
   // Names can't be typed, so a freshly added (unnamed) exercise opens the list straight away.
   const [nameOpen, setNameOpen] = useState(() => !collapsed && !exercise.name?.trim())
   const [menuOpen, setMenuOpen] = useState(false)
+  // Live: the set being fixed or deleted in the set editor.
+  const [editingSet, setEditingSet] = useState(null)
   const sets = exercise.sets?.length ? exercise.sets : [emptySet()]
   const displayName = exercise.name?.trim() || t('journal.exerciseName')
   const emptyName = !exercise.name?.trim()
@@ -203,7 +206,7 @@ export function ExerciseBlock({
             </span>
             <span className="ft-ex-block__summary-line">
               <span className="ft-ex-block__summary">{formatSetSummary(sets, t, bodyweight, locale)}</span>
-              <RpeFlames value={summarySample(sets)?.rpe ?? 5} readOnly />
+              {isRpeRated(summarySample(sets)?.rpe) && <RpeRing value={summarySample(sets).rpe} small />}
             </span>
           </span>
           {trackDone && (
@@ -472,7 +475,18 @@ export function ExerciseBlock({
               role="listitem"
             >
               <div className="ft-set-inline__main">
-                <span className="ft-set-inline__num">{i + 1}</span>
+                {trackDone ? (
+                  <button
+                    type="button"
+                    className="ft-set-inline__num ft-set-inline__num--btn"
+                    onClick={() => setEditingSet(i)}
+                    aria-label={t('setEdit.open').replace('{n}', i + 1)}
+                  >
+                    {i + 1}
+                  </button>
+                ) : (
+                  <span className="ft-set-inline__num">{i + 1}</span>
+                )}
                 <NumberStepper
                   value={weight}
                   onChange={(v) => updateSet(i, 'weight', v)}
@@ -509,7 +523,7 @@ export function ExerciseBlock({
               {!done && (
                 <div className="ft-set-inline__extra">
                   <span className="ft-set-inline__extra-label">{t('rpe.label')}</span>
-                  <RpeFlames
+                  <RpePicker
                     value={set.rpe ?? 5}
                     onChange={(v) => updateSet(i, 'rpe', v)}
                     ariaLabel={`${setLabel} ${t('rpe.label')}`}
@@ -564,6 +578,15 @@ export function ExerciseBlock({
         value={exercise.name ?? ''}
         onPick={updateName}
       />
+      {trackDone && (
+        <SetEditSheet
+          exercise={{ ...exercise, sets }}
+          index={editingSet != null && editingSet < sets.length ? editingSet : null}
+          bodyweight={bodyweight}
+          onChange={onChange}
+          onClose={() => setEditingSet(null)}
+        />
+      )}
       <PlateCalculatorSheet
         open={platesFor != null}
         onClose={() => setPlatesFor(null)}

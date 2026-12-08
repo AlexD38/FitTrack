@@ -9,6 +9,11 @@ export function formatSetWeight(weight, bodyweight, t, locale = 'fr') {
   return Number(weight) > 0 ? `${t('journal.bodyweight')} +${w} ${t('common.kg')}` : t('journal.bodyweight')
 }
 
+/** "40 × 10 · 40 × 10 · 40 × 9" from a list of sets. */
+export function setsLine(sets, locale) {
+  return (sets ?? []).map((s) => `${formatNumber(s.weight, locale)} × ${s.reps}`).join(' · ')
+}
+
 /** A new set starts from the last one (weight, reps, RPE). */
 export function carryForwardSet(sets) {
   const current = sets?.length ? sets : [emptySet()]
@@ -129,4 +134,25 @@ export function withSetField(exercise, idx, field, val, { follow = true } = {}) 
     }
   }
   return { ...exercise, sets: nextSets }
+}
+
+/** The exercise without set `idx` (always keeps at least one set). */
+export function withoutSet(exercise, idx) {
+  const sets = exercise.sets ?? []
+  if (sets.length <= 1) return exercise
+  return { ...exercise, sets: sets.filter((_, i) => i !== idx) }
+}
+
+/** Mark set `idx` done or not done. */
+export function withSetDone(exercise, idx, done) {
+  return {
+    ...exercise,
+    sets: (exercise.sets ?? []).map((s, i) => {
+      if (i !== idx) return s
+      if (done) return { ...s, done: true }
+      const rest = { ...s }
+      delete rest.done
+      return rest
+    }),
+  }
 }

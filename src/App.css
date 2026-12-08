@@ -731,190 +731,6 @@
   margin-top: var(--space-2);
 }
 
-.ft-rpe {
-  margin-top: var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
-  background: var(--color-glass);
-}
-
-.ft-rpe__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-}
-
-.ft-rpe__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-ink-muted);
-}
-
-.ft-rpe__icon-wrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.65rem;
-  height: 1.65rem;
-  border-radius: var(--radius-full);
-}
-
-.ft-rpe__icon {
-  display: inline-flex;
-  width: 0.8rem;
-  height: 0.8rem;
-}
-
-.ft-rpe__icon svg {
-  width: 100%;
-  height: 100%;
-  fill: currentColor;
-}
-
-.ft-rpe__value {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 2.5rem;
-  height: 2.25rem;
-  padding: 0 0.65rem;
-  border-radius: var(--radius-md);
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.ft-rpe__track {
-  position: relative;
-  height: 2.25rem;
-  display: flex;
-  align-items: center;
-}
-
-.ft-rpe__rail {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 0.7rem;
-  border-radius: var(--radius-full);
-  overflow: hidden;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
-  pointer-events: none;
-}
-
-.ft-rpe__gradient {
-  position: absolute;
-  inset: 0;
-  opacity: 0.95;
-}
-
-.ft-rpe__glow {
-  position: absolute;
-  inset: 0;
-  width: var(--ft-rpe-pct, 50%);
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    color-mix(in srgb, var(--ft-rpe-thumb, #eab308) 35%, transparent) 100%
-  );
-  pointer-events: none;
-}
-
-.ft-rpe__input {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  height: 2.25rem;
-  margin: 0;
-  appearance: none;
-  background: transparent;
-  cursor: pointer;
-}
-
-.ft-rpe__input::-webkit-slider-runnable-track {
-  height: 0.7rem;
-  background: transparent;
-  border-radius: var(--radius-full);
-}
-
-.ft-rpe__input::-moz-range-track {
-  height: 0.7rem;
-  background: transparent;
-  border-radius: var(--radius-full);
-  border: none;
-}
-
-.ft-rpe__input::-webkit-slider-thumb {
-  appearance: none;
-  width: 1.55rem;
-  height: 1.55rem;
-  margin-top: calc((0.7rem - 1.55rem) / 2);
-  border-radius: 50%;
-  border: 3px solid #fff;
-  background: var(--ft-rpe-thumb, #eab308);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--ft-rpe-thumb, #eab308) 28%, transparent),
-    0 2px 8px rgba(0, 0, 0, 0.28);
-  transition: transform 0.12s ease;
-}
-
-.ft-rpe__input::-moz-range-thumb {
-  width: 1.55rem;
-  height: 1.55rem;
-  border-radius: 50%;
-  border: 3px solid #fff;
-  background: var(--ft-rpe-thumb, #eab308);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--ft-rpe-thumb, #eab308) 28%, transparent),
-    0 2px 8px rgba(0, 0, 0, 0.28);
-}
-
-.ft-rpe__input:active::-webkit-slider-thumb {
-  transform: scale(1.08);
-}
-
-.ft-rpe__scale {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  margin-top: 0.35rem;
-  font-size: 0.625rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--color-ink-faint);
-}
-
-.ft-rpe__tick {
-  text-align: center;
-  opacity: 0.55;
-  transition: opacity 0.12s ease, color 0.12s ease;
-}
-
-.ft-rpe__tick--active {
-  opacity: 1;
-  font-weight: 800;
-}
-
-.ft-rpe__ends {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 0.35rem;
-  font-size: 0.625rem;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--color-ink-faint);
-}
-
 /* Steps */
 .ft-steps {
   display: flex;
@@ -3750,18 +3566,6 @@
   min-width: 0;
 }
 
-.ft-flames--static {
-  flex-shrink: 0;
-  gap: 0;
-}
-
-.ft-flames--static .ft-flame {
-  width: 0.9rem;
-  height: 1rem;
-  font-size: 0.75rem;
-  cursor: inherit;
-}
-
 .ft-ex-block__summary {
   font-size: 0.75rem;
   color: var(--color-ink-muted);
@@ -4207,66 +4011,13 @@
   color: var(--color-ink-faint, var(--color-ink-muted));
 }
 
-.ft-set-inline__extra .ft-flames {
+.ft-set-inline__extra .ft-rpe-picker {
   grid-column: 2 / -2;
   justify-self: center;
 }
 
-.ft-set-inline:not(.ft-set-inline--track) .ft-set-inline__extra .ft-flames {
+.ft-set-inline:not(.ft-set-inline--track) .ft-set-inline__extra .ft-rpe-picker {
   grid-column: 2;
-}
-
-.ft-flames {
-  display: flex;
-  align-items: center;
-  gap: 0.125rem;
-}
-
-.ft-flame {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  height: 2rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-size: 1.25rem;
-  line-height: 1;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.ft-flame:active {
-  transform: scale(0.88);
-}
-
-.ft-flame__base,
-.ft-flame__fill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.ft-flame__base {
-  filter: grayscale(1);
-  opacity: 0.22;
-}
-
-.ft-flame__fill {
-  position: absolute;
-  inset: 0;
-  filter: hue-rotate(var(--flame-hue, 0deg)) saturate(1.3);
-  transition: clip-path 0.2s ease, opacity 0.2s ease;
-}
-
-.ft-flame--empty .ft-flame__fill {
-  opacity: 0;
-}
-
-.ft-flame--half .ft-flame__fill {
-  clip-path: inset(0 50% 0 0);
 }
 
 .ft-set-inline__remove {
@@ -5604,11 +5355,187 @@ input.ft-stepper__value {
   background: var(--color-surface-solid);
 }
 
-.ft-lf__card-head {
+/* Sets go by sideways: swipe, sideways trackpad scroll, arrows or ← →. */
+.ft-lf__card {
+  /* Clip the sliding set sideways only: \`hidden\` would let the card shrink below its content. */
+  overflow-x: clip;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ft-lf__nav {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
+}
+
+.ft-lf__nav-mid {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px var(--space-2);
+  min-width: 0;
+}
+
+.ft-lf__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.ft-lf__arrow svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: currentColor;
+}
+
+.ft-lf__arrow:active:not(:disabled) {
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+
+.ft-lf__arrow:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.ft-lf__track {
+  will-change: transform;
+}
+
+.ft-lf__slide {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-2);
+}
+
+.ft-lf__slide--from-right {
+  animation: ft-lf-in-right 0.28s cubic-bezier(0.2, 0, 0, 1);
+}
+
+.ft-lf__slide--from-left {
+  animation: ft-lf-in-left 0.28s cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes ft-lf-in-right {
+  from {
+    transform: translateX(32%);
+    opacity: 0;
+  }
+}
+
+@keyframes ft-lf-in-left {
+  from {
+    transform: translateX(-32%);
+    opacity: 0;
+  }
+}
+
+.ft-lf__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.ft-lf__badge svg {
+  width: 0.7rem;
+  height: 0.7rem;
+  fill: currentColor;
+}
+
+.ft-lf__badge--done {
+  background: color-mix(in srgb, var(--color-accent-2) 15%, transparent);
+  color: var(--color-accent-2);
+}
+
+/* Past the last set: next exercise or one more set. */
+.ft-lf__end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  text-align: center;
+}
+
+.ft-lf__end-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+  color: var(--color-ink-muted);
+}
+
+.ft-lf__end-icon--done {
+  background: color-mix(in srgb, var(--color-accent-2) 18%, transparent);
+  color: var(--color-accent-2);
+}
+
+.ft-lf__end-icon svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  fill: currentColor;
+}
+
+.ft-lf__end-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.ft-lf__end-summary {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ft-lf__end-actions {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.ft-btn.ft-lf__end-btn {
+  width: 100%;
+  min-height: 3.25rem;
+  gap: var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ft-lf__slide--from-right,
+  .ft-lf__slide--from-left {
+    animation: ft-lf-fade 0.2s ease;
+  }
+}
+
+@keyframes ft-lf-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 .ft-lf__set-label {
@@ -5640,14 +5567,6 @@ input.ft-stepper__value {
   display: flex;
   justify-content: center;
   padding-top: var(--space-1);
-}
-
-.ft-lf__all-done {
-  margin: 0;
-  text-align: center;
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: var(--color-accent-2);
 }
 
 .ft-lf__chips {
@@ -6146,27 +6065,36 @@ input.ft-stepper__value {
   text-overflow: ellipsis;
 }
 
-.ft-ln__cell {
-  width: 100%;
+/* Read-only values: changing them goes through the set sheet (tap the row). */
+.ft-ln__val {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   height: 2.5rem;
-  box-sizing: border-box;
-  border: 0;
   border-radius: var(--radius-sm);
   background: var(--color-surface-solid);
-  color: var(--color-ink);
-  font: inherit;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  text-align: center;
-  outline: none;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
-.ft-ln__row--done .ft-ln__cell {
+.ft-ln__row--done .ft-ln__val {
   background: transparent;
 }
 
-.ft-ln__cell:focus {
-  box-shadow: 0 0 0 2px var(--color-accent);
+.ft-ln__row--tap {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease;
+}
+
+.ft-ln__row--tap:active {
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+}
+
+.ft-ln__row--done.ft-ln__row--tap:active {
+  background: color-mix(in srgb, var(--color-accent-2) 20%, transparent);
 }
 
 .ft-ln__check {
@@ -6198,16 +6126,39 @@ input.ft-stepper__value {
   padding: 2px 0 4px;
 }
 
-.ft-ln__add {
-  align-self: flex-start;
-  min-height: 2.25rem;
-  padding: 0 0.5rem;
-  border: 0;
-  background: none;
-  color: var(--color-accent-2);
-  font: inherit;
-  font-size: 0.8125rem;
+/* Same pill as the classic "Add a set", centred under the table. */
+.ft-btn.ft-ln__add {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: auto;
+  min-height: 2.5rem;
+  margin-top: var(--space-2);
+  padding: 0 1.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+  color: var(--color-ink);
+  box-shadow: none;
+  font-size: 0.875rem;
   font-weight: 600;
+}
+
+.ft-btn.ft-ln__add:active {
+  transform: scale(0.96);
+}
+
+.ft-ln__add-icon {
+  display: inline-flex;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.ft-ln__add-icon svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
 }
 
 .ft-btn.ft-ln__add-ex,
@@ -6281,4 +6232,467 @@ input.ft-stepper__value {
 
 .ft-settings__layout--on .ft-glyph__frame {
   stroke: var(--color-accent);
+}
+
+/* ---------- Rolling counter (Focus weight / reps) ---------- */
+.ft-odo {
+  display: inline-flex;
+  line-height: 1;
+}
+
+.ft-odo__chars {
+  display: inline-flex;
+  align-items: flex-start;
+}
+
+.ft-odo__digit {
+  display: inline-block;
+  height: 1.1em;
+  overflow: hidden;
+  /* Soft top/bottom edges so digits roll in and out instead of being cut. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+  animation: ft-odo-in 0.35s ease-out;
+}
+
+.ft-odo__strip {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.25, 1.15);
+  will-change: transform;
+}
+
+.ft-odo__cell {
+  display: block;
+  height: 1.1em;
+  line-height: 1.1em;
+  text-align: center;
+}
+
+.ft-odo__static {
+  display: inline-block;
+  height: 1.1em;
+  line-height: 1.1em;
+}
+
+@keyframes ft-odo-in {
+  from {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ft-odo__strip {
+    transition: none;
+  }
+  .ft-odo__digit {
+    animation: none;
+  }
+}
+
+/* Notebook: finished exercises fold to a summary line, animated both ways. */
+.ft-ln__ex {
+  gap: 0;
+}
+
+.ft-ln__fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.24s ease;
+}
+
+.ft-ln__fold--open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.ft-ln__fold-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ft-ln__fold-inner > * {
+  margin-top: var(--space-2);
+}
+
+.ft-ln__ex--done {
+  transition: opacity 0.3s ease;
+}
+
+.ft-ln__ex--done:has(.ft-ln__chevron--open) {
+  opacity: 0.85;
+}
+
+.ft-ln__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.ft-ln__chevron {
+  display: inline-flex;
+  width: 0.7rem;
+  height: 0.7rem;
+  transition: transform 0.3s ease;
+}
+
+.ft-ln__chevron svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+}
+
+.ft-ln__chevron--open {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ft-ln__fold,
+  .ft-ln__chevron {
+    transition: none;
+  }
+}
+
+/* Notebook: clear separation between exercises (space + a hairline). */
+.ft-ln {
+  gap: var(--space-6);
+}
+
+.ft-ln__ex + .ft-ln__ex {
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+.ft-ln__ex + .ft-ln__ex--linked {
+  /* Exercises of one superset stay visually grouped. */
+  padding-top: var(--space-2);
+  border-top: 0;
+}
+
+/* Notebook: remove / add a set, side by side and centred under the table. */
+.ft-ln__set-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.ft-ln__set-actions .ft-btn.ft-ln__add {
+  margin-top: 0;
+}
+
+.ft-btn.ft-ln__add:disabled {
+  opacity: 0.35;
+}
+
+/* ---------- Set editor (every live layout) ---------- */
+.ft-set-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-bottom: var(--space-2);
+}
+
+.ft-set-edit__status {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-accent-2) 12%, transparent);
+  color: var(--color-accent-2);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ft-set-edit__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ft-set-edit__field--rpe {
+  align-items: stretch;
+}
+
+.ft-set-edit__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ft-set-edit__actions .ft-btn {
+  /* Side by side when there is room, else one per line: labels never wrap. */
+  flex: 1 1 12rem;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.ft-btn.ft-set-edit__danger {
+  color: var(--color-negative);
+  border-color: color-mix(in srgb, var(--color-negative) 35%, transparent);
+}
+
+.ft-btn.ft-set-edit__danger:disabled {
+  opacity: 0.35;
+}
+
+.ft-set-edit__actions .ft-btn svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  fill: currentColor;
+}
+
+.ft-btn.ft-set-edit__ok {
+  width: 100%;
+}
+
+/* Set numbers that open the editor: a quiet button, dotted so it reads as tappable. */
+.ft-ln__num,
+.ft-set-inline__num--btn {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline dotted color-mix(in srgb, var(--color-ink) 35%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.ft-ln__num:active,
+.ft-set-inline__num--btn:active {
+  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+}
+
+button.ft-lf__chip {
+  cursor: pointer;
+}
+
+.ft-lc__chips {
+  margin-top: calc(var(--space-2) * -1);
+  padding-top: 0;
+}
+
+/* ---------- RPE dial (half circle 6 → 10, ring when compact) ---------- */
+.ft-rpe-dial {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+
+.ft-rpe-dial__gauge {
+  position: relative;
+  width: min(100%, 15rem);
+  aspect-ratio: 280 / 150;
+}
+
+.ft-rpe-dial__arc {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-width: 20;
+  stroke-linecap: round;
+}
+
+.ft-rpe-dial__seg {
+  stroke: color-mix(in srgb, var(--color-ink) 10%, transparent);
+  transition: stroke 0.25s ease var(--seg-delay, 0ms);
+}
+
+.ft-rpe-dial__seg--on {
+  stroke: var(--seg-color);
+}
+
+.ft-rpe-dial__center {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.ft-rpe-dial__value {
+  font-size: 2.75rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  /* Level colour, pulled towards the ink so it stays readable on light themes too. */
+  color: color-mix(in srgb, var(--rpe-color) 65%, var(--color-ink));
+}
+
+.ft-rpe-dial__word {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.ft-rpe-dial__info {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ft-rpe-dial__rest {
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ft-rpe-btns {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.ft-rpe-btn {
+  height: 3rem;
+  padding: 0;
+  border: 1.5px solid color-mix(in srgb, var(--color-ink) 10%, transparent);
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease,
+    transform 0.12s ease;
+}
+
+.ft-rpe-btn:active {
+  transform: scale(0.92);
+}
+
+.ft-rpe-btn--on {
+  border-color: var(--rpe-color);
+  background: var(--rpe-color);
+  color: #0a0a12;
+}
+
+.ft-rpe-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.ft-rpe-btns--sm {
+  gap: 0.375rem;
+}
+
+.ft-rpe-btns--sm .ft-rpe-btn {
+  height: 2.5rem;
+  font-size: 0.9375rem;
+}
+
+.ft-rpe-picker {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  max-width: 19rem;
+}
+
+/* Narrow rows (classic set editor): the buttons need the room more than the ring does. */
+@container (max-width: 15rem) {
+  .ft-rpe-picker > .ft-rpe-ring {
+    display: none;
+  }
+}
+
+.ft-rpe-picker .ft-rpe-btns {
+  flex: 1;
+  min-width: 0;
+}
+
+.ft-rpe-ring {
+  position: relative;
+  flex-shrink: 0;
+  display: inline-flex;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.ft-rpe-ring--sm {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.ft-rpe-ring svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 3.5;
+}
+
+.ft-rpe-ring__track {
+  stroke: color-mix(in srgb, var(--color-ink) 12%, transparent);
+}
+
+.ft-rpe-ring__fill {
+  stroke: var(--rpe-color);
+  stroke-linecap: round;
+  transition:
+    stroke-dasharray 0.4s cubic-bezier(0.2, 0, 0, 1),
+    stroke 0.25s ease,
+    opacity 0.2s ease;
+}
+
+.ft-rpe-ring__fill--empty {
+  opacity: 0;
+}
+
+.ft-rpe-ring__value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ft-rpe-ring--sm .ft-rpe-ring__value {
+  font-size: 0.6875rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ft-rpe-dial__seg,
+  .ft-rpe-ring__fill,
+  .ft-rpe-btn {
+    transition: none;
+  }
 }

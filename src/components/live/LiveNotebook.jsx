@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useFitness } from '../../contexts/FitnessContext'
 import { useLocale } from '../../contexts/LocaleContext'
-import { RpeFlames } from '../RpeGauge'
+import { RpePicker } from '../RpeDial'
 import { ExercisePicker } from '../ExercisePicker'
 import { FaIcon } from '../FaIcon'
 import { uiIcons } from '../../lib/icons'
@@ -18,39 +18,11 @@ import {
   newRecordFor,
   normalizeSupersets,
   pendingSetIndex,
+  setsLine,
   supersetStep,
   withSetField,
 } from '../../lib/liveSession'
-import { setsLine } from './LiveFocus'
-
-/** A number cell you type straight into (decimal keypad for loads). */
-function NumberCell({ value, onChange, decimal = false, label, disabled = false, locale }) {
-  const [draft, setDraft] = useState(null)
-  const shown = draft ?? formatNumber(value, locale)
-  return (
-    <input
-      className="ft-ln__cell"
-      type="text"
-      inputMode={decimal ? 'decimal' : 'numeric'}
-      aria-label={label}
-      value={shown}
-      disabled={disabled}
-      onFocus={(e) => {
-        setDraft(formatNumber(value, locale).replace(/\s/g, ''))
-        e.target.select()
-      }}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => {
-        const parsed = Number(String(draft ?? '').replace(/\s/g, '').replace(',', '.'))
-        if (draft !== null && draft !== '' && !Number.isNaN(parsed)) onChange(parsed)
-        setDraft(null)
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur()
-      }}
-    />
-  )
-}
+import { SetEditSheet } from './SetEditSheet'
 
 /**
  * Notebook layout: the whole workout as tables (set / previous / kg / reps / ✓),
@@ -61,6 +33,8 @@ export function LiveNotebook({ exercises, onChange, sessionId, onSetDone, onReco
   const { t, locale } = useLocale()
   const [expanded, setExpanded] = useState(() => new Set())
   const [picker, setPicker] = useState(null)
+  // The set being fixed or deleted in the sheet: { ex, set } indexes.
+  const [editing, setEditing] = useState(null)
   const list = exercises ?? []
 
   // What was done last time, per exercise (same exercise only: a row compares like with like).
@@ -124,6 +98,9 @@ export function LiveNotebook({ exercises, onChange, sessionId, onSetDone, onReco
         const nowIdx = i === currentEx ? pendingSetIndex(ex) : -1
         const prevSets = previous[i]?.sets ?? []
         const inSuperset = Boolean(ex.supersetId)
+        // Second+ exercise of a superset: stays grouped with the one above.
+        const linked = inSuperset && list[i - 1]?.supersetId === ex.supersetId
+        const bw = isBodyweightExercise(ex)
 
         if (!name) {
           return (
@@ -137,12 +114,20 @@ export function LiveNotebook({ exercises, onChange, sessionId, onSetDone, onReco
         }
 
         return (
-          <section key={i} className={`ft-ln__ex${finished ? ' ft-ln__ex--done' : ''}${inSuperset ? ' ft-ln__ex--superset' : ''}`}>
-            <button type="button" className="ft-ln__head" onClick={() => (finished ? toggleExpanded(i) : previous[i] && onShowLastPerformance?.(previous[i], name))}>
+          <section key={i} className={`ft-ln__ex${finished ? ' ft-ln__ex--done' : ''}${inSuperset ? ' ft-ln__ex--superset' : ''}${linked ? ' ft-ln__ex--linked' : ''}`}>
+            <button
+              type="button"
+              className="ft-ln__head"
+              aria-expanded={finished ? open : undefined}
+              onClick={() => (finished ? toggleExpanded(i) : previous[i] && onShowLastPerformance?.(previous[i], name))}>
               <span className="ft-ln__name">{name}</span>
               {finished ? (
                 <span className="ft-ln__status">
                   {sets.filter((s) => s.done).length}/{sets.length} · {t('liveLayout.done')}
+                  <FaIcon
+                    icon={uiIcons.chevronDown}
+                    className={`ft-ln__chevron${open ? ' ft-ln__chevron--open' : ''}`}
+                  />
                 </span>
               ) : (
                 muscle && (
@@ -153,75 +138,99 @@ export function LiveNotebook({ exercises, onChange, sessionId, onSetDone, onReco
               )}
             </button>
 
-            {!open ? (
-              <p className="ft-ln__summary">{setsLine(sets.filter((s) => s.done), locale)}</p>
-            ) : (
-              <div className="ft-ln__table" role="table" aria-label={name}>
-                <div className="ft-ln__row ft-ln__row--head" role="row">
-                  <span role="columnheader">{t('liveLayout.set')}</span>
-                  <span role="columnheader">{t('liveLayout.previous')}</span>
-                  <span role="columnheader">{t('common.kg')}</span>
-                  <span role="columnheader">{t('common.reps')}</span>
-                  <span role="columnheader" />
-                </div>
-                {sets.map((s, idx) => {
-                  const prev = prevSets[Math.min(idx, prevSets.length - 1)]
-                  return (
-                    <div key={idx} className="ft-ln__group">
-                      <div
-                        role="row"
-                        className={`ft-ln__row${s.done ? ' ft-ln__row--done' : ''}${idx === nowIdx ? ' ft-ln__row--now' : ''}`}
-                      >
-                        <span role="cell" className="ft-ln__num">{idx + 1}</span>
-                        <span role="cell" className="ft-ln__prev">
-                          {prev && idx < prevSets.length ? `${formatNumber(prev.weight, locale)} × ${prev.reps}` : '—'}
-                        </span>
-                        <span role="cell">
-                          <NumberCell
-                            decimal
-                            locale={locale}
-                            value={s.weight}
-                            label={`${t('liveLayout.set')} ${idx + 1} · ${t('common.kg')}`}
-                            onChange={(v) => replaceAt(i, withSetField(ex, idx, 'weight', v))}
-                          />
-                        </span>
-                        <span role="cell">
-                          <NumberCell
-                            locale={locale}
-                            value={s.reps}
-                            label={`${t('liveLayout.set')} ${idx + 1} · ${t('common.reps')}`}
-                            onChange={(v) => replaceAt(i, withSetField(ex, idx, 'reps', v))}
-                          />
-                        </span>
-                        <span role="cell">
-                          <button
-                            type="button"
-                            className={`ft-ln__check${s.done ? ' ft-ln__check--on' : ''}`}
-                            aria-pressed={Boolean(s.done)}
-                            aria-label={`${t('liveLayout.set')} ${idx + 1}`}
-                            onClick={() => toggleDone(i, idx)}
-                          >
-                            {s.done && <FaIcon icon={uiIcons.check} />}
-                          </button>
-                        </span>
-                      </div>
-                      {idx === nowIdx && (
-                        <div className="ft-ln__rpe">
-                          <RpeFlames value={s.rpe} onChange={(v) => replaceAt(i, withSetField(ex, idx, 'rpe', v))} />
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-                <button
-                  type="button"
-                  className="ft-ln__add"
-                  onClick={() => replaceAt(i, { ...ex, sets: [...sets, carryForwardSet(sets)] })}
-                >
-                  + {t('liveLayout.addSet')}
-                </button>
+            {/* Both stay mounted so folding and unfolding animate (grid rows 0fr ↔ 1fr). */}
+            <div className={`ft-ln__fold${open ? '' : ' ft-ln__fold--open'}`} inert={open}>
+              <div className="ft-ln__fold-inner">
+                <p className="ft-ln__summary">{setsLine(sets.filter((s) => s.done), locale)}</p>
               </div>
-            )}
+            </div>
+            <div className={`ft-ln__fold${open ? ' ft-ln__fold--open' : ''}`} inert={!open}>
+              <div className="ft-ln__fold-inner">
+                <div className="ft-ln__table" role="table" aria-label={name}>
+                  <div className="ft-ln__row ft-ln__row--head" role="row">
+                    <span role="columnheader">{t('liveLayout.set')}</span>
+                    <span role="columnheader">{t('liveLayout.previous')}</span>
+                    <span role="columnheader">{t('common.kg')}</span>
+                    <span role="columnheader">{t('common.reps')}</span>
+                    <span role="columnheader" />
+                  </div>
+                  {sets.map((s, idx) => {
+                    const prev = prevSets[Math.min(idx, prevSets.length - 1)]
+                    return (
+                      <div key={idx} className="ft-ln__group">
+                        {/* Tapping a row opens the set sheet; only ✓ acts in place. */}
+                        <div
+                          role="row"
+                          className={`ft-ln__row ft-ln__row--tap${s.done ? ' ft-ln__row--done' : ''}${idx === nowIdx ? ' ft-ln__row--now' : ''}`}
+                          onClick={() => setEditing({ ex: i, set: idx })}
+                        >
+                          <span role="cell">
+                            <button
+                              type="button"
+                              className="ft-ln__num"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setEditing({ ex: i, set: idx })
+                              }}
+                              aria-label={t('setEdit.open').replace('{n}', idx + 1)}
+                            >
+                              {idx + 1}
+                            </button>
+                          </span>
+                          <span role="cell" className="ft-ln__prev">
+                            {prev && idx < prevSets.length ? `${formatNumber(prev.weight, locale)} × ${prev.reps}` : '—'}
+                          </span>
+                          <span role="cell" className="ft-ln__val">
+                            {bw && Number(s.weight) === 0 ? t('journal.bodyweight') : formatNumber(s.weight, locale)}
+                          </span>
+                          <span role="cell" className="ft-ln__val">
+                            {s.reps}
+                          </span>
+                          <span role="cell">
+                            <button
+                              type="button"
+                              className={`ft-ln__check${s.done ? ' ft-ln__check--on' : ''}`}
+                              aria-pressed={Boolean(s.done)}
+                              aria-label={`${t('liveLayout.set')} ${idx + 1}`}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                toggleDone(i, idx)
+                              }}
+                            >
+                              {s.done && <FaIcon icon={uiIcons.check} />}
+                            </button>
+                          </span>
+                        </div>
+                        {idx === nowIdx && (
+                          <div className="ft-ln__rpe">
+                            <RpePicker value={s.rpe} onChange={(v) => replaceAt(i, withSetField(ex, idx, 'rpe', v))} />
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                  <div className="ft-ln__set-actions">
+                    <button
+                      type="button"
+                      className="ft-btn ft-ln__add"
+                      onClick={() => replaceAt(i, { ...ex, sets: sets.slice(0, -1) })}
+                      disabled={sets.length <= 1}
+                    >
+                      <FaIcon icon={uiIcons.minus} className="ft-ln__add-icon" />
+                      {t('liveLayout.removeSet')}
+                    </button>
+                    <button
+                      type="button"
+                      className="ft-btn ft-ln__add"
+                      onClick={() => replaceAt(i, { ...ex, sets: [...sets, carryForwardSet(sets)] })}
+                    >
+                      <FaIcon icon={uiIcons.add} className="ft-ln__add-icon" />
+                      {t('liveLayout.addSet')}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </section>
         )
       })}
@@ -232,6 +241,14 @@ export function LiveNotebook({ exercises, onChange, sessionId, onSetDone, onReco
       </button>
 
       <ExercisePicker open={picker != null} onClose={() => setPicker(null)} value="" onPick={pick} />
+
+      <SetEditSheet
+        exercise={editing ? list[editing.ex] : null}
+        index={editing && editing.set < (list[editing.ex]?.sets?.length ?? 0) ? editing.set : null}
+        bodyweight={editing ? isBodyweightExercise(list[editing.ex]) : false}
+        onChange={(updated) => replaceAt(editing.ex, updated)}
+        onClose={() => setEditing(null)}
+      />
     </div>
   )
 }

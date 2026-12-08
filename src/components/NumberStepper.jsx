@@ -32,6 +32,8 @@ function formatValue(value, step) {
 /**
  * − / value / + counter. Hold a button to repeat (accelerating);
  * tap the value to type a number directly.
+ * `renderValue(text, numeric)` draws the shown value (e.g. an animated counter);
+ * `format` still drives the text and the accessible label.
  */
 export function NumberStepper({
   value,
@@ -46,6 +48,7 @@ export function NumberStepper({
   size = 'md',
   editable = true,
   format,
+  renderValue,
   onBelowMin,
 }) {
   const numeric = toNumber(value, emptyAs)
@@ -186,7 +189,11 @@ export function NumberStepper({
               : undefined
           }
         >
-          {format ? format(numeric, formatValue(numeric, step)) : formatValue(numeric, step)}
+          {renderValue
+            ? renderValue(format ? format(numeric, formatValue(numeric, step)) : formatValue(numeric, step), numeric)
+            : format
+              ? format(numeric, formatValue(numeric, step))
+              : formatValue(numeric, step)}
         </button>
       )}
       <button

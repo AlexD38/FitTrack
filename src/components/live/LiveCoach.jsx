@@ -5,9 +5,9 @@ import { ExercisePicker } from '../ExercisePicker'
 import { FaIcon } from '../FaIcon'
 import { uiIcons } from '../../lib/icons'
 import { formatNumber } from '../../lib/format'
-import { formatSetWeight } from '../../lib/liveSession'
+import { formatSetWeight, setsLine } from '../../lib/liveSession'
 import { useLiveExercise } from './useLiveExercise'
-import { setsLine } from './LiveFocus'
+import { SetChips } from './SetChips'
 
 /** Four plain-word feelings instead of flames; each sets the RPE (and so the rest). */
 const FEELINGS = [
@@ -66,6 +66,16 @@ export function LiveCoach(props) {
         )}
       </div>
 
+      {/* Every set stays reachable: tap one to fix or delete it. */}
+      <SetChips
+        className="ft-lc__chips"
+        exercise={{ ...live.exercise, sets }}
+        currentIndex={setIndex}
+        bodyweight={bodyweight}
+        onChange={live.replaceCurrent}
+        onAdd={live.addSet}
+      />
+
       {current ? (
         <>
           <button
@@ -116,7 +126,7 @@ export function LiveCoach(props) {
           )}
 
           <div className="ft-lc__stage">
-            <button type="button" className="ft-lc__done" onClick={live.completeSet}>
+            <button type="button" className="ft-lc__done" onClick={() => live.completeSet()}>
               <svg viewBox="0 0 48 48" className="ft-lc__done-icon" aria-hidden="true">
                 <path d="M11 25l9 9 17-19" />
               </svg>

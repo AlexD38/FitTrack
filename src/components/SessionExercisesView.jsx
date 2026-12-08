@@ -5,7 +5,7 @@ import { isBodyweightExercise } from '../lib/exercises'
 import { formatDuration } from '../lib/duration'
 import { FaIcon } from './FaIcon'
 import { uiIcons } from '../lib/icons'
-import { RpeFlames } from './RpeGauge'
+import { RpeRing, isRpeRated } from './RpeDial'
 
 /** Compact read-only exercise list — folded by default with count + duration. */
 export function SessionExercisesView({ exercises, durationSeconds = 0, onExpand }) {
@@ -60,7 +60,7 @@ export function SessionExercisesView({ exercises, durationSeconds = 0, onExpand 
                     {formatSetSummary(sets, t, bodyweight, locale)}
                   </span>
                 </div>
-                <RpeFlames value={sample?.rpe ?? 5} readOnly />
+                {isRpeRated(sample?.rpe) && <RpeRing value={sample.rpe} small />}
               </li>
             )
           })}
