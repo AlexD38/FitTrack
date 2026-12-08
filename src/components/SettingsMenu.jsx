@@ -8,6 +8,45 @@ import { useLocale } from '../contexts/LocaleContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { uiIcons } from '../lib/icons'
 
+const LIVE_LAYOUTS = ['classic', 'focus', 'notebook', 'coach']
+
+/** Tiny wireframe of each live layout, so the choice reads at a glance. */
+function LayoutGlyph({ id }) {
+  return (
+    <svg className="ft-settings__layout-glyph" viewBox="0 0 36 48" aria-hidden="true">
+      <rect x="1" y="1" width="34" height="46" rx="6" className="ft-glyph__frame" />
+      {id === 'classic' && (
+        <>
+          <rect x="6" y="7" width="24" height="18" rx="3" className="ft-glyph__fill" />
+          <rect x="6" y="28" width="24" height="5" rx="2" className="ft-glyph__line" />
+          <rect x="6" y="36" width="24" height="5" rx="2" className="ft-glyph__line" />
+        </>
+      )}
+      {id === 'focus' && (
+        <>
+          <rect x="6" y="7" width="16" height="3" rx="1.5" className="ft-glyph__line" />
+          <rect x="6" y="14" width="24" height="18" rx="3" className="ft-glyph__fill" />
+          <rect x="6" y="36" width="24" height="6" rx="3" className="ft-glyph__accent" />
+        </>
+      )}
+      {id === 'notebook' && (
+        <>
+          {[7, 13, 19, 25, 31, 37].map((y) => (
+            <rect key={y} x="6" y={y} width="24" height="3" rx="1.5" className={y === 25 ? 'ft-glyph__accent' : 'ft-glyph__line'} />
+          ))}
+        </>
+      )}
+      {id === 'coach' && (
+        <>
+          <rect x="10" y="7" width="16" height="3" rx="1.5" className="ft-glyph__line" />
+          <circle cx="18" cy="24" r="9" className="ft-glyph__accent" />
+          <rect x="6" y="37" width="24" height="5" rx="2" className="ft-glyph__line" />
+        </>
+      )}
+    </svg>
+  )
+}
+
 const REST_OPTIONS = [60, 90, 105, 120, 150]
 
 export function SettingsMenu({ open, onClose }) {
@@ -211,6 +250,30 @@ export function SettingsMenu({ open, onClose }) {
               <FaIcon icon={uiIcons.rpe} className="ft-settings__toggle-icon" />
               <span>{t('settings.restByRpe')}</span>
             </button>
+          </div>
+        </div>
+
+        <div className="ft-settings__group">
+          <p className="ft-settings__label">{t('liveLayout.title')}</p>
+          <p className="ft-settings__hint">{t('liveLayout.hint')}</p>
+          <div className="ft-settings__layouts" role="radiogroup" aria-label={t('liveLayout.title')}>
+            {LIVE_LAYOUTS.map((id) => {
+              const on = (settings.liveLayout ?? 'classic') === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  className={`ft-settings__layout${on ? ' ft-settings__layout--on' : ''}`}
+                  onClick={() => updateSettings({ liveLayout: id })}
+                >
+                  <LayoutGlyph id={id} />
+                  <span className="ft-settings__layout-name">{t(`liveLayout.${id}`)}</span>
+                  <span className="ft-settings__layout-desc">{t(`liveLayout.${id}Desc`)}</span>
+                </button>
+              )
+            })}
           </div>
         </div>
 

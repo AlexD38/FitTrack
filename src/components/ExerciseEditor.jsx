@@ -8,10 +8,20 @@ import { ExercisePicker } from './ExercisePicker'
 import { RpeFlames } from './RpeGauge'
 import { NumberStepper } from './NumberStepper'
 import { emptySet } from '../lib/sets'
+import {
+  carryForwardSet,
+  formatSetWeight,
+  hasPending,
+  newRecordFor,
+  nextExerciseIndex,
+  normalizeSupersets,
+  supersetRange,
+  withSetField,
+} from '../lib/liveSession'
 import { bestWeightRecord, lastPerformanceRecord, withLastPerformance } from '../lib/lastPerformance'
 import { exerciseKey, findLibraryExercise, isBodyweightExercise } from '../lib/exercises'
 import { uiIcons } from '../lib/icons'
-import { estimateOneRepMax, exerciseHistory, exerciseRecords, suggestNextLoad } from '../lib/coach'
+import { exerciseHistory, exerciseRecords, suggestNextLoad } from '../lib/coach'
 import { formatNumber } from '../lib/format'
 import { formatRestTime } from './RestTimer'
 import { PlateCalculatorSheet } from './PlateCalculatorSheet'
@@ -27,12 +37,6 @@ export function createEmptyExercise() {
   return { name: '', sets: [emptySet()] }
 }
 
-/** `PDC`, `PDC +10 kg` or `80 kg` (`77,5` in French). */
-function formatSetWeight(weight, bodyweight, t, locale = 'fr') {
-  const w = formatNumber(Number(weight) || 0, locale)
-  if (!bodyweight) return `${w} ${t('common.kg')}`
-  return Number(weight) > 0 ? `${t('journal.bodyweight')} +${w} ${t('common.kg')}` : t('journal.bodyweight')
-}
 
 function summarySample(sets) {
   const list = sets?.length ? sets : []
@@ -50,15 +54,6 @@ export function formatSetSummary(sets, t, bodyweight = false, locale = 'fr') {
   return `${list.length}× ${formatSetWeight(weight, bodyweight, t, locale)} · ${reps} ${t('common.reps')}`
 }
 
-function carryForwardSet(sets) {
-  const current = sets?.length ? sets : [emptySet()]
-  const last = current[current.length - 1]
-  return emptySet({
-    weight: last.weight !== '' && last.weight != null ? last.weight : 0,
-    reps: last.reps !== '' && last.reps != null ? last.reps : 0,
-    rpe: last.rpe !== '' && last.rpe != null ? last.rpe : 5,
-  })
-}
 
 /** One exercise block: name sheet + inline set rows. */
 export function ExerciseBlock({
@@ -149,46 +144,17 @@ export function ExerciseBlock({
   }
 
   const updateSet = (idx, field, val) => {
-    const nextSets = [...sets]
-    let next = val
-    if (field === 'weight') next = Number(val) || 0
-    else if (field === 'reps') next = val === '' || val == null ? 0 : Number(val)
-    else if (field === 'rpe') next = val === '' || val == null ? 5 : Number(val)
-    const prev = nextSets[idx][field]
-    nextSets[idx] = { ...nextSets[idx], [field]: next }
-    // Live: following unchecked sets that matched the old value follow along (4×8 @ 80 = one edit).
-    if (trackDone && field !== 'rpe') {
-      for (let j = idx + 1; j < nextSets.length; j += 1) {
-        const s = nextSets[j]
-        if (!s.done && Number(s[field] ?? 0) === Number(prev ?? 0)) {
-          nextSets[j] = { ...s, [field]: next }
-        }
-      }
-    }
-    onChange({ ...exercise, sets: nextSets })
+    onChange(withSetField({ ...exercise, sets }, idx, field, val, { follow: trackDone }))
   }
+
 
   /** A checked set that beats history and this session's earlier sets is a record. */
   const detectRecord = (idx) => {
-    if (!historyRecords || !onRecord) return
-    const set = sets[idx]
-    const weight = Number(set.weight) || 0
-    const reps = Number(set.reps) || 0
-    if (weight <= 0 || reps <= 0) return
-    const earlier = sets.filter((s, i) => i !== idx && s.done)
-    const sessionMaxWeight = Math.max(0, ...earlier.map((s) => Number(s.weight) || 0))
-    const sessionMaxE1rm = Math.max(0, ...earlier.map((s) => estimateOneRepMax(s.weight, s.reps)))
-    const prevWeight = historyRecords.weight?.value ?? 0
-    const prevE1rm = historyRecords.e1rm?.value ?? 0
-    // First time on this exercise: every set would be a "record", so stay quiet.
-    if (!prevWeight) return
-    const e1rm = estimateOneRepMax(weight, reps)
-    if (weight > prevWeight && weight > sessionMaxWeight) {
-      onRecord({ kind: 'weight', name: exercise.name.trim(), weight, reps, previous: prevWeight, bodyweight })
-    } else if (!bodyweight && e1rm > prevE1rm && e1rm > sessionMaxE1rm && prevE1rm > 0) {
-      onRecord({ kind: 'e1rm', name: exercise.name.trim(), weight, reps, e1rm, previous: prevE1rm, bodyweight })
-    }
+    if (!onRecord) return
+    const record = newRecordFor(historyRecords, { ...exercise, sets }, idx, bodyweight)
+    if (record) onRecord(record)
   }
+
 
   const toggleDone = (idx) => {
     const nowDone = !sets[idx].done
@@ -610,33 +576,8 @@ export function ExerciseBlock({
   )
 }
 
-/**
- * Superset ids only hold on contiguous runs of 2+ exercises; anything else
- * (after a move or a delete) is dropped so groups never jump around the list.
- */
-function normalizeSupersets(list) {
-  return list.map((ex, i) => {
-    if (!ex.supersetId) return ex
-    const linked = list[i - 1]?.supersetId === ex.supersetId || list[i + 1]?.supersetId === ex.supersetId
-    if (linked) return ex
-    const rest = { ...ex }
-    delete rest.supersetId
-    return rest
-  })
-}
 
-/** [start, end] indexes of the superset run containing `idx`, or null. */
-function supersetRange(list, idx) {
-  const id = list[idx]?.supersetId
-  if (!id) return null
-  let start = idx
-  let end = idx
-  while (start > 0 && list[start - 1]?.supersetId === id) start -= 1
-  while (end < list.length - 1 && list[end + 1]?.supersetId === id) end += 1
-  return end > start ? [start, end] : null
-}
 
-const hasPending = (ex) => (ex?.sets ?? []).some((s) => !s.done)
 
 /**
  * Inline exercise list shared by live workout + journal detail.
@@ -755,16 +696,8 @@ export function ExerciseListEditor({
     onSetDone?.(updated, set)
   }
 
-  /** Where "Finish this exercise" goes: the next exercise still to do, else the next one in the list. */
-  const finishTarget = (idx) => {
-    const [start, end] = supersetRange(list, idx) ?? [idx, idx]
-    const todo = (ex, i) => (i < start || i > end) && ex.name?.trim() && hasPending(ex)
-    const after = list.findIndex((ex, i) => i > end && todo(ex, i))
-    if (after >= 0) return after
-    const before = list.findIndex(todo)
-    if (before >= 0) return before
-    return end + 1 < list.length ? end + 1 : null
-  }
+  const finishTarget = (idx) => nextExerciseIndex(list, idx)
+
 
   const moveAt = (idx, dir) => {
     const target = idx + dir

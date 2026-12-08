@@ -34,6 +34,7 @@ const DEFAULT_SETTINGS = {
   weightGoal: null,
   exerciseGoals: {},
   exerciseRest: {},
+  liveLayout: 'classic',
 }
 
 const EMPTY_STATE = {

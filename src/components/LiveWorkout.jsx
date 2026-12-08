@@ -5,7 +5,10 @@ import { fr, enUS } from 'date-fns/locale'
 import { useFitness } from '../contexts/FitnessContext'
 import { useLocale } from '../contexts/LocaleContext'
 import { ExerciseListEditor, createEmptyExercise } from './ExerciseEditor'
-import { RestBar, RestTimerModal, formatRestTime, useRestTimer } from './RestTimer'
+import { LiveFocus } from './live/LiveFocus'
+import { LiveCoach } from './live/LiveCoach'
+import { LiveNotebook } from './live/LiveNotebook'
+import { RestBar, RestDoneOverlay, RestTimerModal, formatRestTime, useRestTimer } from './RestTimer'
 import { FaIcon } from './FaIcon'
 import { exerciseKey, findLibraryExercise, isBodyweightExercise, musclesFromExerciseNames } from '../lib/exercises'
 import { muscleLabel } from '../lib/i18n'
@@ -16,6 +19,10 @@ import { lockBodyScroll, unlockBodyScroll } from '../lib/bodyScrollLock'
 import { uiIcons } from '../lib/icons'
 import { formatNumber } from '../lib/format'
 import { restForRpe } from '../lib/coach'
+
+/** Idle time during a rest before the timer goes full screen. */
+const REST_IDLE_FULLSCREEN_MS = 3000
+const IDLE_EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchmove', 'scroll']
 
 const RPE_HINT_KEY = 'ft-rpe-hint-seen'
 
@@ -102,6 +109,8 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
   const [workout, setWorkout] = useState(null)
   const [elapsed, setElapsed] = useState(0)
   const [infoModal, setInfoModal] = useState(null)
+  // Focus / Coach / Notebook can drop to the classic editor for everything else (menu, supersets…).
+  const [showAll, setShowAll] = useState(false)
   const [recordToast, setRecordToast] = useState(null)
   const recordTimerRef = useRef(null)
   const [showRpeHint, setShowRpeHint] = useState(() => {
@@ -117,6 +126,43 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
   const infoModalTimerRef = useRef(null)
   const restSeconds = settings.defaultRestSeconds ?? 90
   const timer = useRestTimer(restSeconds)
+  const { running: restRunning, focused: restFocused, done: restDone, setFocused: setRestFocused } = timer
+  // Set when the timer went full screen on its own, so it can step back once the rest is over.
+  const autoFullscreenRef = useRef(false)
+
+  // During a rest, 3 s without touching the screen brings the timer full screen.
+  useEffect(() => {
+    if (!restRunning || restFocused) return undefined
+    let id
+    const arm = () => {
+      window.clearTimeout(id)
+      id = window.setTimeout(() => {
+        autoFullscreenRef.current = true
+        setRestFocused(true)
+      }, REST_IDLE_FULLSCREEN_MS)
+    }
+    // Capture phase so scrolls inside the workout (which don't bubble) count as activity too.
+    const opts = { capture: true, passive: true }
+    IDLE_EVENTS.forEach((type) => window.addEventListener(type, arm, opts))
+    arm()
+    return () => {
+      window.clearTimeout(id)
+      IDLE_EVENTS.forEach((type) => window.removeEventListener(type, arm, opts))
+    }
+  }, [restRunning, restFocused, setRestFocused])
+
+  // Rest over: an automatic full screen hands back to the workout (the "rest over" screen takes over).
+  useEffect(() => {
+    if (restDone && autoFullscreenRef.current) {
+      autoFullscreenRef.current = false
+      setRestFocused(false)
+    }
+  }, [restDone, setRestFocused])
+
+  const minimizeRest = useCallback(() => {
+    autoFullscreenRef.current = false
+    setRestFocused(false)
+  }, [setRestFocused])
 
   const dismissInfoModal = useCallback(() => {
     if (infoModalTimerRef.current) {
@@ -386,6 +432,17 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
   if (!open || !workout) return null
 
   const progress = countSets(workout.exercises)
+  const layout = ['focus', 'notebook', 'coach'].includes(settings.liveLayout) ? settings.liveLayout : 'classic'
+  const view = showAll ? 'classic' : layout
+  const layoutProps = {
+    exercises: workout.exercises,
+    onChange: setExercises,
+    sessionId,
+    onSetDone: startRestAfter,
+    onRecord: celebrateRecord,
+    onShowBestWeight: showBestWeight,
+    onShowLastPerformance: showLastPerformance,
+  }
 
   return (
     <div className="ft-live" role="dialog" aria-modal="true" aria-label={t('live.title')}>
@@ -405,6 +462,21 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
               </p>
             </div>
             <div className="ft-live__header-actions">
+              {layout !== 'classic' && (
+                <button
+                  type="button"
+                  className={`ft-live__view${showAll ? ' ft-live__view--on' : ''}`}
+                  onClick={() => setShowAll((v) => !v)}
+                  aria-pressed={showAll}
+                  aria-label={
+                    showAll
+                      ? t('liveLayout.backTo').replace('{name}', t(`liveLayout.${layout}`))
+                      : t('liveLayout.showAll')
+                  }
+                >
+                  <FaIcon icon={showAll ? uiIcons.expand : uiIcons.list} />
+                </button>
+              )}
               <button
                 type="button"
                 className="ft-live__rest"
@@ -433,8 +505,8 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
         </div>
       </header>
 
-      <div className="ft-live__body">
-        {showRpeHint && (
+      <div className={`ft-live__body ft-live__body--${view}`}>
+        {view === 'classic' && showRpeHint && (
           <div className="ft-live__rpe-hint" role="note">
             <p className="ft-live__rpe-hint-text">
               <strong>{t('rpe.label')}</strong> — {t('rpe.hint')}
@@ -445,6 +517,10 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
           </div>
         )}
 
+        {view === 'focus' && <LiveFocus {...layoutProps} />}
+        {view === 'coach' && <LiveCoach {...layoutProps} />}
+        {view === 'notebook' && <LiveNotebook {...layoutProps} />}
+        {view === 'classic' && (
         <ExerciseListEditor
           exercises={workout.exercises}
           onChange={setExercises}
@@ -458,19 +534,23 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
           onSetRest={setExerciseRest}
           liveSessionId={sessionId}
         />
+        )}
       </div>
 
       <footer className="ft-live__footer">
         <RestBar timer={timer} />
         <button
           type="button"
-          className="ft-btn ft-btn--primary"
+          // Focus and Coach already have a big primary button: finishing the workout steps back.
+          className={`ft-btn ${view === 'focus' || view === 'coach' ? 'ft-btn--secondary' : 'ft-btn--primary'}`}
           style={{ width: '100%' }}
           onClick={handleFinish}
         >
           {t('live.finish')}
         </button>
       </footer>
+
+      <RestDoneOverlay done={timer.done} />
 
       <RestTimerModal
         open={timer.focused}
@@ -483,7 +563,7 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
         onPause={() => timer.setRunning(false)}
         onAdd15={timer.handleAdd15}
         onClose={timer.handleClose}
-        onMinimize={() => timer.setFocused(false)}
+        onMinimize={minimizeRest}
         timeRef={timer.timeRef}
         ringRef={timer.ringRef}
       />

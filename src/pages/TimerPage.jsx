@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { PageHeader } from '../components/PageHeader'
 import { SettingsButton } from '../components/SettingsMenu'
 import { TimeRollPicker, partsToSeconds, secondsToParts } from '../components/TimeRollPicker'
-import { RestTimerModal, TimerRing, formatRestTime, useRestTimer } from '../components/RestTimer'
+import { RestDoneOverlay, RestTimerModal, TimerRing, formatRestTime, useRestTimer } from '../components/RestTimer'
 import { useFitness } from '../contexts/FitnessContext'
 import { useLocale } from '../contexts/LocaleContext'
 
@@ -102,6 +102,8 @@ export function TimerPage({ onOpenSettings }) {
           </>
         )}
       </div>
+
+      <RestDoneOverlay done={timer.done} />
 
       <RestTimerModal
         open={timer.focused}

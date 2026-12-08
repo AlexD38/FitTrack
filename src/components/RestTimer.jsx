@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { animate } from 'animejs'
 import { useLocale } from '../contexts/LocaleContext'
 import { useFitness } from '../contexts/FitnessContext'
@@ -116,6 +117,14 @@ export function RestTimerModal({
       role="dialog"
       aria-modal="true"
       aria-label={t('timer.title')}
+      onClick={
+        onMinimize
+          ? (e) => {
+              // In a workout, a tap anywhere but the controls goes back to the session.
+              if (!e.target.closest('button')) onMinimize()
+            }
+          : undefined
+      }
     >
       <div className="ft-timer-modal__content">
         <p className="ft-timer-modal__status">
@@ -141,9 +150,9 @@ export function RestTimerModal({
           t={t}
         />
 
-        {onMinimize && running ? (
+        {onMinimize ? (
           <button type="button" className="ft-timer-modal__close" onClick={onMinimize}>
-            {t('live.restMinimize')}
+            {t('live.restTapBack')}
           </button>
         ) : (
           !running && (
@@ -154,6 +163,51 @@ export function RestTimerModal({
         )}
       </div>
     </div>
+  )
+}
+
+const REST_DONE_MS = 3000
+
+/**
+ * Full-screen "rest over" confirmation: a big green check drawn inside a circle,
+ * shown for 3 s each time the countdown reaches zero. Tap anywhere to dismiss early.
+ */
+export function RestDoneOverlay({ done }) {
+  const { t } = useLocale()
+  const [visible, setVisible] = useState(false)
+  const [prevDone, setPrevDone] = useState(done)
+
+  // Only the moment rest ends shows it, not a timer that was already done on mount.
+  if (done !== prevDone) {
+    setPrevDone(done)
+    setVisible(done)
+  }
+
+  useEffect(() => {
+    if (!visible) return undefined
+    const id = window.setTimeout(() => setVisible(false), REST_DONE_MS)
+    return () => window.clearTimeout(id)
+  }, [visible])
+
+  if (!visible) return null
+
+  return createPortal(
+    <div
+      className="ft-rest-done"
+      role="alertdialog"
+      aria-live="assertive"
+      aria-label={t('timer.done')}
+      style={{ '--rest-done-ms': `${REST_DONE_MS}ms` }}
+      onClick={() => setVisible(false)}
+    >
+      <svg className="ft-rest-done__icon" viewBox="0 0 120 120" aria-hidden="true">
+        <circle className="ft-rest-done__circle" cx="60" cy="60" r="52" pathLength="1" />
+        <path className="ft-rest-done__check" d="M36 62 L53 78 L85 44" pathLength="1" />
+      </svg>
+      <p className="ft-rest-done__label">{t('timer.done')}</p>
+      <span className="ft-rest-done__timer" aria-hidden="true" />
+    </div>,
+    document.body,
   )
 }
 

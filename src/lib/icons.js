@@ -8,6 +8,7 @@ import {
   faChevronLeft,
   faClockRotateLeft,
   faLink,
+  faListUl,
   faLinkSlash,
   faTrophy,
   faLayerGroup,
@@ -74,4 +75,5 @@ export const uiIcons = {
   trophy: faTrophy,
   plates: faLayerGroup,
   chart: faChartLine,
+  list: faListUl,
 }
