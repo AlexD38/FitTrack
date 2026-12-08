@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocale } from '../../contexts/LocaleContext'
 import { NumberStepper } from '../NumberStepper'
 import { RollingNumber } from '../RollingNumber'
-import { RpePicker } from '../RpeDial'
+import { RpeDial } from '../RpeDial'
 import { ExercisePicker } from '../ExercisePicker'
 import { FaIcon } from '../FaIcon'
 import { uiIcons } from '../../lib/icons'
@@ -179,6 +179,7 @@ export function LiveFocus(props) {
   const nextExerciseButton = (className) =>
     live.nextIndex != null ? (
       <button type="button" className={className} onClick={live.goNext}>
+        <FaIcon icon={uiIcons.skip} />
         {t('liveLayout.nextExercise')}
       </button>
     ) : (
@@ -223,11 +224,15 @@ export function LiveFocus(props) {
       ) : (
         <>
           <div className="ft-lf__head">
-            <p className="ft-lf__eyebrow" style={muscle ? { color: getMuscleColor(muscle) } : undefined}>
-              {muscle ? `${muscleLabel(locale, muscle)} · ` : ''}
-              {t('liveLayout.exerciseOf').replace('{n}', index + 1).replace('{total}', list.length)}
-            </p>
-            <h3 className="ft-lf__name">{name}</h3>
+            {/* Muscle and position on the left, the name on the right: one line instead of two. */}
+            <div className="ft-lf__title">
+              <p className="ft-lf__eyebrow" style={muscle ? { color: getMuscleColor(muscle) } : undefined}>
+                {/* Each part stays whole: if it must wrap, it breaks between muscle and position. */}
+                {muscle && <span>{`${muscleLabel(locale, muscle)} ·`}</span>}
+                <span>{t('liveLayout.exerciseOf').replace('{n}', index + 1).replace('{total}', list.length)}</span>
+              </p>
+              <h3 className="ft-lf__name">{name}</h3>
+            </div>
             {(last || best) && (
               <button
                 type="button"
@@ -326,14 +331,17 @@ export function LiveFocus(props) {
                       />
                       <p className="ft-lf__unit">{t('common.reps')}</p>
                       <div className="ft-lf__rpe">
-                        <RpePicker value={shownSet.rpe} onChange={(v) => live.setField('rpe', v, shown)} />
+                        <RpeDial compact value={shownSet.rpe} onChange={(v) => live.setField('rpe', v, shown)} />
                       </div>
                     </>
                   ) : (
                     <div className="ft-lf__end">
-                      <span className={`ft-lf__end-icon${pendingLeft === 0 ? ' ft-lf__end-icon--done' : ''}`}>
-                        <FaIcon icon={pendingLeft === 0 ? uiIcons.check : uiIcons.skip} />
-                      </span>
+                      {/* Fast-forward lives on the "Next exercise" button; the badge only celebrates a finished exercise. */}
+                      {pendingLeft === 0 && (
+                        <span className="ft-lf__end-icon ft-lf__end-icon--done">
+                          <FaIcon icon={uiIcons.check} />
+                        </span>
+                      )}
                       <p className="ft-lf__end-title">
                         {pendingLeft === 0
                           ? t('liveLayout.allDone')
@@ -360,49 +368,46 @@ export function LiveFocus(props) {
               currentIndex={shown}
               bodyweight={bodyweight}
               onChange={live.replaceCurrent}
-              onAdd={addSetHere}
             />
-            {doneCount > 0 && (
-              <button type="button" className="ft-lf__undo" onClick={live.undoLastSet}>
-                <FaIcon icon={uiIcons.redo} /> {t('liveLayout.undo')}
-              </button>
-            )}
           </div>
         </>
       )}
 
-      <div className="ft-lf__actions">
-        {name && shownSet && !shownSet.done ? (
-          <button type="button" className="ft-btn ft-btn--primary ft-lf__cta" onClick={validate}>
-            <FaIcon icon={uiIcons.check} />
-            {t('liveLayout.validate').replace('{n}', shown + 1)}
-          </button>
-        ) : name && shownSet && setIndex >= 0 ? (
-          <button type="button" className="ft-btn ft-btn--primary ft-lf__cta" onClick={() => go(setIndex)}>
-            {t('liveLayout.backToSet').replace('{n}', setIndex + 1)}
-          </button>
-        ) : name && shownSet ? (
-          nextExerciseButton('ft-btn ft-btn--primary ft-lf__cta')
-        ) : null}
-        <div className="ft-lf__next">
-          {live.nextIndex != null && live.nextName ? (
-            <>
-              <span className="ft-lf__next-name">{t('liveLayout.next').replace('{name}', live.nextName)}</span>
-              {shownSet && setIndex >= 0 && (
-                <button type="button" className="ft-lf__link" onClick={live.goNext}>
-                  {t('liveLayout.skip')}
-                </button>
-              )}
-            </>
+      {/* Only the main button is pinned to the bottom, so it hides as little of the card as possible. */}
+      {name && shownSet && (
+        <div className="ft-lf__actions">
+          {!shownSet.done ? (
+            <button type="button" className="ft-btn ft-btn--primary ft-lf__cta" onClick={validate}>
+              <FaIcon icon={uiIcons.check} />
+              {t('liveLayout.validate').replace('{n}', shown + 1)}
+            </button>
+          ) : setIndex >= 0 ? (
+            <button type="button" className="ft-btn ft-btn--primary ft-lf__cta" onClick={() => go(setIndex)}>
+              {t('liveLayout.backToSet').replace('{n}', setIndex + 1)}
+            </button>
           ) : (
-            name &&
-            shownSet && (
-              <button type="button" className="ft-lf__link" onClick={() => setPicker('add')}>
-                + {t('liveLayout.addExercise')}
-              </button>
-            )
+            nextExerciseButton('ft-btn ft-btn--primary ft-lf__cta')
           )}
         </div>
+      )}
+      <div className="ft-lf__next">
+        {live.nextIndex != null && live.nextName ? (
+          <>
+            <span className="ft-lf__next-name">{t('liveLayout.next').replace('{name}', live.nextName)}</span>
+            {shownSet && setIndex >= 0 && (
+              <button type="button" className="ft-lf__link" onClick={live.goNext}>
+                {t('liveLayout.skip')}
+              </button>
+            )}
+          </>
+        ) : (
+          name &&
+          shownSet && (
+            <button type="button" className="ft-lf__link" onClick={() => setPicker('add')}>
+              + {t('liveLayout.addExercise')}
+            </button>
+          )
+        )}
       </div>
 
       <ExercisePicker

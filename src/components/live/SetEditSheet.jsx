@@ -10,13 +10,14 @@ import { withSetDone, withSetField, withoutSet } from '../../lib/liveSession'
 
 /**
  * Edit any set of an exercise after the fact, in every live layout: load, reps, RPE,
- * un-check it, or delete it. Changes apply as you go; "OK" just closes.
+ * un-check it (unless `canUncheck` is off, as in Focus), or delete it. Changes apply as you go;
+ * "OK" just closes.
  * Editing a set already done never drags the following sets along (it's a correction).
  */
 /** Values roll their digits like a counter on every change (same as Focus). */
 const renderRolling = (text) => <RollingNumber value={text} />
 
-export function SetEditSheet({ exercise, index, onChange, onClose, bodyweight = false }) {
+export function SetEditSheet({ exercise, index, onChange, onClose, bodyweight = false, canUncheck = true }) {
   const { t, locale } = useLocale()
   const sets = exercise?.sets ?? []
   const set = index != null ? sets[index] : null
@@ -82,7 +83,7 @@ export function SetEditSheet({ exercise, index, onChange, onClose, bodyweight = 
               <FaIcon icon={uiIcons.trash} />
               {t('setEdit.delete')}
             </button>
-            {set.done && (
+            {canUncheck && set.done && (
               <button
                 type="button"
                 className="ft-btn ft-btn--secondary"

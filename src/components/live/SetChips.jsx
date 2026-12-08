@@ -1,15 +1,13 @@
 import { useState } from 'react'
 import { useLocale } from '../../contexts/LocaleContext'
-import { FaIcon } from '../FaIcon'
-import { uiIcons } from '../../lib/icons'
 import { formatNumber } from '../../lib/format'
 import { SetEditSheet } from './SetEditSheet'
 
 /**
  * The sets of one exercise as pills (done ones show load × reps). Tapping any pill opens
- * the set editor to fix or delete it; "+" adds a set.
+ * the set editor to fix or delete it. New sets come from swiping past the last one.
  */
-export function SetChips({ exercise, currentIndex, bodyweight, onChange, onAdd, className = '' }) {
+export function SetChips({ exercise, currentIndex, bodyweight, onChange, className = '' }) {
   const { t, locale } = useLocale()
   const [editing, setEditing] = useState(null)
   const sets = exercise?.sets ?? []
@@ -29,11 +27,6 @@ export function SetChips({ exercise, currentIndex, bodyweight, onChange, onAdd, 
             {s.done && ` · ${formatNumber(s.weight, locale)}×${s.reps}`}
           </button>
         ))}
-        {onAdd && (
-          <button type="button" className="ft-lf__chip ft-lf__chip--add" onClick={onAdd} aria-label={t('liveLayout.addSet')}>
-            <FaIcon icon={uiIcons.add} />
-          </button>
-        )}
       </div>
       <SetEditSheet
         exercise={exercise}
@@ -41,6 +34,7 @@ export function SetChips({ exercise, currentIndex, bodyweight, onChange, onAdd, 
         bodyweight={bodyweight}
         onChange={onChange}
         onClose={() => setEditing(null)}
+        canUncheck={false}
       />
     </>
   )

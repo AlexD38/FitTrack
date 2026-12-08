@@ -74,13 +74,6 @@ export function useLiveExercise({ exercises, onChange, sessionId, onSetDone, onR
 
   const addSet = () => replace({ ...exercise, sets: [...sets, carryForwardSet(sets)] })
 
-  /** Undo the last checked set (a mis-tap). */
-  const undoLastSet = () => {
-    const lastDone = sets.map((s) => Boolean(s.done)).lastIndexOf(true)
-    if (lastDone < 0) return
-    replace({ ...exercise, sets: sets.map((s, i) => (i === lastDone ? { ...s, done: false } : s)) })
-  }
-
   const applySuggestion = () => {
     if (!suggestion) return
     replace({
@@ -132,7 +125,6 @@ export function useLiveExercise({ exercises, onChange, sessionId, onSetDone, onR
     setField,
     completeSet,
     addSet,
-    undoLastSet,
     applySuggestion,
     goTo,
     goNext,

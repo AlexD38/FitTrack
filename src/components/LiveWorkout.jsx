@@ -6,7 +6,6 @@ import { useFitness } from '../contexts/FitnessContext'
 import { useLocale } from '../contexts/LocaleContext'
 import { ExerciseListEditor, createEmptyExercise } from './ExerciseEditor'
 import { LiveFocus } from './live/LiveFocus'
-import { LiveCoach } from './live/LiveCoach'
 import { LiveNotebook } from './live/LiveNotebook'
 import { RestBar, RestDoneOverlay, RestTimerModal, formatRestTime, useRestTimer } from './RestTimer'
 import { FaIcon } from './FaIcon'
@@ -432,7 +431,7 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
   if (!open || !workout) return null
 
   const progress = countSets(workout.exercises)
-  const layout = ['focus', 'notebook', 'coach'].includes(settings.liveLayout) ? settings.liveLayout : 'classic'
+  const layout = ['focus', 'notebook'].includes(settings.liveLayout) ? settings.liveLayout : 'classic'
   const view = showAll ? 'classic' : layout
   const layoutProps = {
     exercises: workout.exercises,
@@ -518,7 +517,6 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
         )}
 
         {view === 'focus' && <LiveFocus {...layoutProps} />}
-        {view === 'coach' && <LiveCoach {...layoutProps} />}
         {view === 'notebook' && <LiveNotebook {...layoutProps} />}
         {view === 'classic' && (
         <ExerciseListEditor
@@ -541,8 +539,8 @@ export function LiveWorkout({ open, initial, sessionId, onClose, onSaved }) {
         <RestBar timer={timer} />
         <button
           type="button"
-          // Focus and Coach already have a big primary button: finishing the workout steps back.
-          className={`ft-btn ${view === 'focus' || view === 'coach' ? 'ft-btn--secondary' : 'ft-btn--primary'}`}
+          // Focus already has a big primary button: finishing the workout steps back.
+          className={`ft-btn ${view === 'focus' ? 'ft-btn--secondary' : 'ft-btn--primary'}`}
           style={{ width: '100%' }}
           onClick={handleFinish}
         >

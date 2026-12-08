@@ -8,7 +8,7 @@ import { useLocale } from '../contexts/LocaleContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { uiIcons } from '../lib/icons'
 
-const LIVE_LAYOUTS = ['classic', 'focus', 'notebook', 'coach']
+const LIVE_LAYOUTS = ['classic', 'focus', 'notebook']
 
 /** Tiny wireframe of each live layout, so the choice reads at a glance. */
 function LayoutGlyph({ id }) {
@@ -34,13 +34,6 @@ function LayoutGlyph({ id }) {
           {[7, 13, 19, 25, 31, 37].map((y) => (
             <rect key={y} x="6" y={y} width="24" height="3" rx="1.5" className={y === 25 ? 'ft-glyph__accent' : 'ft-glyph__line'} />
           ))}
-        </>
-      )}
-      {id === 'coach' && (
-        <>
-          <rect x="10" y="7" width="16" height="3" rx="1.5" className="ft-glyph__line" />
-          <circle cx="18" cy="24" r="9" className="ft-glyph__accent" />
-          <rect x="6" y="37" width="24" height="5" rx="2" className="ft-glyph__line" />
         </>
       )}
     </svg>
@@ -258,7 +251,9 @@ export function SettingsMenu({ open, onClose }) {
           <p className="ft-settings__hint">{t('liveLayout.hint')}</p>
           <div className="ft-settings__layouts" role="radiogroup" aria-label={t('liveLayout.title')}>
             {LIVE_LAYOUTS.map((id) => {
-              const on = (settings.liveLayout ?? 'classic') === id
+              // A layout that no longer exists (the old Coach view) reads as Classic.
+              const current = LIVE_LAYOUTS.includes(settings.liveLayout) ? settings.liveLayout : 'classic'
+              const on = current === id
               return (
                 <button
                   key={id}

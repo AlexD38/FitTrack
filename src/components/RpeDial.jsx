@@ -93,14 +93,18 @@ function RpeButtons({ value, onChange, ariaLabel, small = false }) {
 /**
  * RPE as a dial: a half circle that fills with the effort, the number and its word in the
  * middle, 6–10 underneath, and what it means (reps in reserve, effect on the rest).
+ * `compact` shrinks it to fit a card (Focus) under the weight and reps.
  */
-export function RpeDial({ value, onChange, ariaLabel }) {
+export function RpeDial({ value, onChange, ariaLabel, compact = false }) {
   const { t } = useLocale()
   const n = toRpe(value)
   const rated = n !== RPE_UNRATED
   const lit = litCount(n)
   return (
-    <div className="ft-rpe-dial" style={{ '--rpe-color': levelOf(n)?.color ?? 'var(--color-ink-muted)' }}>
+    <div
+      className={`ft-rpe-dial${compact ? ' ft-rpe-dial--compact' : ''}`}
+      style={{ '--rpe-color': levelOf(n)?.color ?? 'var(--color-ink-muted)' }}
+    >
       <div className="ft-rpe-dial__gauge">
         <svg className="ft-rpe-dial__arc" viewBox="0 0 280 150" aria-hidden="true">
           {ARC_PATHS.map((d, i) => (
@@ -117,7 +121,7 @@ export function RpeDial({ value, onChange, ariaLabel }) {
           <span className="ft-rpe-dial__word">{wordFor(t, n)}</span>
         </div>
       </div>
-      <RpeButtons value={n} onChange={onChange} ariaLabel={ariaLabel} />
+      <RpeButtons value={n} onChange={onChange} ariaLabel={ariaLabel} small={compact} />
       <p className="ft-rpe-dial__info">
         <span>{reserveFor(t, n)}</span>
         {rated && <span className="ft-rpe-dial__rest">{restLabel(t, n)}</span>}

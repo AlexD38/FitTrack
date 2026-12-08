@@ -5202,7 +5202,7 @@ input.ft-stepper__value {
   }
 }
 
-/* ================= Live layouts: Focus, Coach, Notebook ================= */
+/* ================= Live layouts: Focus, Notebook ================= */
 .ft-live__view {
   display: inline-flex;
   align-items: center;
@@ -5227,8 +5227,7 @@ input.ft-stepper__value {
   fill: currentColor;
 }
 
-.ft-live__body--focus,
-.ft-live__body--coach {
+.ft-live__body--focus {
   display: flex;
   flex-direction: column;
 }
@@ -5260,7 +5259,7 @@ input.ft-stepper__value {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-height: 100%;
 }
 
@@ -5324,12 +5323,34 @@ input.ft-stepper__value {
   color: var(--color-ink-muted);
 }
 
+.ft-lf__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ft-lf__title .ft-lf__eyebrow {
+  flex: 0 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.35em;
+  line-height: 1.35;
+}
+
+.ft-lf__title .ft-lf__eyebrow span {
+  white-space: nowrap;
+}
+
 .ft-lf__name {
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
-  font-size: 1.75rem;
+  font-size: 1.375rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.15;
+  text-align: right;
 }
 
 .ft-lf__history {
@@ -5602,33 +5623,6 @@ input.ft-stepper__value {
   color: var(--color-ink);
 }
 
-.ft-lf__chip--add svg {
-  width: 0.7rem;
-  height: 0.7rem;
-  fill: currentColor;
-}
-
-.ft-lf__undo,
-.ft-lc__undo {
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-height: 2.25rem;
-  padding: 0 0.75rem;
-  border: 0;
-  background: none;
-  color: var(--color-ink-muted);
-  font: inherit;
-  font-size: 0.75rem;
-}
-
-.ft-lf__undo svg {
-  width: 0.7rem;
-  height: 0.7rem;
-  fill: currentColor;
-}
-
 .ft-lf__empty {
   flex: 1;
   display: flex;
@@ -5638,11 +5632,17 @@ input.ft-stepper__value {
 .ft-lf__actions {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  /* The main button stays in view when the card (with its RPE dial) is taller than the screen.
+     The fade sits in the gap above, never over the card. */
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: calc(-1 * var(--space-3));
+  padding-top: var(--space-3);
+  background: linear-gradient(to bottom, transparent, var(--color-bg-1) var(--space-3));
 }
 
-.ft-btn.ft-lf__cta,
-.ft-btn.ft-lc__wide {
+.ft-btn.ft-lf__cta {
   width: 100%;
   min-height: 3.5rem;
   gap: var(--space-2);
@@ -5652,6 +5652,8 @@ input.ft-stepper__value {
 }
 
 .ft-lf__next {
+  /* Closer to the button above than the page gap. */
+  margin-top: calc(var(--space-2) - var(--space-3));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5678,281 +5680,6 @@ input.ft-stepper__value {
   color: var(--color-accent-2);
   font: inherit;
   font-weight: 600;
-}
-
-/* ---------- Coach ---------- */
-.ft-lc {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-height: 100%;
-}
-
-.ft-lc--empty {
-  justify-content: center;
-}
-
-.ft-lc__head {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  text-align: center;
-}
-
-.ft-lc__eyebrow {
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-ink-muted);
-}
-
-.ft-lc__name {
-  margin: 0;
-  font-size: 1.625rem;
-  font-weight: 800;
-  line-height: 1.15;
-}
-
-.ft-lc__set {
-  margin: 0;
-  font-size: 0.875rem;
-  color: var(--color-ink-muted);
-}
-
-.ft-lc__target {
-  align-self: center;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.5rem;
-  padding: 0.25rem 0.75rem;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--color-ink);
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-}
-
-.ft-lc__big {
-  font-size: 3.25rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-
-.ft-lc__unit {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: var(--color-ink-muted);
-}
-
-.ft-lc__times {
-  font-size: 1.75rem;
-  font-weight: 600;
-  color: var(--color-ink-faint);
-}
-
-.ft-lc__edit-icon {
-  display: inline-flex;
-  width: 0.9rem;
-  height: 0.9rem;
-  align-self: center;
-  color: var(--color-ink-muted);
-}
-
-.ft-lc__edit-icon svg {
-  width: 100%;
-  height: 100%;
-  fill: currentColor;
-}
-
-.ft-lc__editor {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
-.ft-lc__why {
-  margin: -0.5rem 0 0;
-  align-self: center;
-  text-align: center;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-accent-2);
-}
-
-.ft-lc__why--apply {
-  min-height: 2.25rem;
-  padding: 0 0.75rem;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--color-accent-2) 12%, transparent);
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.ft-lc__why--muted {
-  color: var(--color-ink-muted);
-  font-weight: 500;
-}
-
-.ft-lc__stage {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 15rem;
-}
-
-.ft-lc__done {
-  width: 13rem;
-  height: 13rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  border: 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--color-accent) 70%, white), var(--color-accent) 62%);
-  color: var(--color-bg-1);
-  font: inherit;
-  font-size: 1.25rem;
-  font-weight: 800;
-  box-shadow:
-    0 0 0 12px color-mix(in srgb, var(--color-accent) 12%, transparent),
-    0 20px 50px color-mix(in srgb, var(--color-accent) 25%, transparent);
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.15s ease;
-}
-
-.ft-lc__done:active {
-  transform: scale(0.95);
-}
-
-.ft-lc__done-icon {
-  width: 3rem;
-  height: 3rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.ft-lc__stage--done {
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.ft-lc__summary {
-  margin: 0;
-  text-align: center;
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--color-accent-2);
-}
-
-.ft-lc__done-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-2);
-}
-
-.ft-lc__done-actions .ft-btn {
-  gap: var(--space-2);
-  border-radius: var(--radius-full);
-}
-
-.ft-lc__feel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.ft-lc__feel-label {
-  margin: 0;
-  text-align: center;
-  font-size: 0.8125rem;
-  color: var(--color-ink-muted);
-}
-
-.ft-lc__feel-row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
-.ft-lc__feel-btn {
-  min-height: 3rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-glass);
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.ft-lc__feel-btn--on {
-  border: 1.5px solid var(--color-accent-2);
-  background: color-mix(in srgb, var(--color-accent-2) 15%, transparent);
-  font-weight: 700;
-}
-
-.ft-lc__next {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 0.85rem 1rem;
-  border-radius: var(--radius-lg, 1.125rem);
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-solid);
-}
-
-.ft-lc__next-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.ft-lc__next-label {
-  margin: 0;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-ink-muted);
-}
-
-.ft-lc__next-value {
-  margin: 0.15rem 0 0;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.ft-lc__pass {
-  flex-shrink: 0;
-  min-width: 2.75rem;
-  height: 2.75rem;
-  padding: 0 0.9rem;
-  border: 0;
-  border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--color-ink) 8%, transparent);
-  color: var(--color-ink);
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.ft-lc__pass svg {
-  width: 0.8rem;
-  height: 0.8rem;
-  fill: currentColor;
 }
 
 /* ---------- Notebook ---------- */
@@ -6169,8 +5896,9 @@ input.ft-stepper__value {
 
 /* ---------- Settings: layout picker ---------- */
 .ft-settings__layouts {
+  /* Three layouts: one per row, each description on a single line. */
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 
@@ -6178,9 +5906,9 @@ input.ft-stepper__value {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: auto auto;
-  column-gap: var(--space-2);
+  column-gap: var(--space-3);
   row-gap: 2px;
-  align-items: start;
+  align-items: center;
   padding: var(--space-3);
   border: 1.5px solid var(--color-border);
   border-radius: var(--radius-md);
@@ -6480,11 +6208,6 @@ button.ft-lf__chip {
   cursor: pointer;
 }
 
-.ft-lc__chips {
-  margin-top: calc(var(--space-2) * -1);
-  padding-top: 0;
-}
-
 /* ---------- RPE dial (half circle 6 → 10, ring when compact) ---------- */
 .ft-rpe-dial {
   display: flex;
@@ -6563,6 +6286,42 @@ button.ft-lf__chip {
   font-weight: 500;
   color: var(--color-ink-muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* Compact dial (Focus card): smaller arc, info as one quiet line. */
+.ft-rpe-dial--compact {
+  gap: var(--space-2);
+}
+
+.ft-rpe-dial--compact .ft-rpe-dial__gauge {
+  width: min(100%, 9.75rem);
+}
+
+.ft-rpe-dial--compact .ft-rpe-dial__value {
+  font-size: 2rem;
+}
+
+.ft-rpe-dial--compact .ft-rpe-dial__word {
+  font-size: 0.75rem;
+}
+
+.ft-rpe-dial--compact .ft-rpe-dial__info {
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0;
+  background: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+}
+
+.ft-rpe-dial--compact .ft-rpe-dial__rest::before {
+  content: '·';
+  margin-right: 0.35rem;
+}
+
+.ft-rpe-dial--compact .ft-rpe-dial__rest {
+  font-size: 0.75rem;
 }
 
 .ft-rpe-btns {
